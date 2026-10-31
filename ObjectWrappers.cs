@@ -1,0 +1,165 @@
+using System.Numerics;
+using System;
+using static AssetManager;
+using Raylib_cs;
+
+public struct Se3DObject
+{
+    public int masterInd;
+    public AssetProperties properties;
+    public int GenCounter = 0;
+    private bool valid;
+    public bool spawned;
+
+    public bool IsValid => valid;
+
+    private Matrix4x4 objMatrix => ModelEntityManager.TransientModels[masterInd].Base.transformMatrix;
+
+    internal Se3DObject(int masterI, AssetProperties props)
+    {
+        masterInd = masterI;
+        properties = props;
+        GenCounter = ModelEntityManager.TransientModels[masterI].GenerationCounter;
+        valid = true;
+    }
+
+    public bool isStale()
+    {
+        if(!valid) return true; // If it was never spawned that counts as stale
+        return ModelEntityManager.TransientModels[masterInd].GenerationCounter != GenCounter;
+    }
+
+    public void Destroy()
+    {
+        if (isStale()) return;
+        if(properties.mobility == EntityMobility.Static)
+        {
+            ModelEntityManager.TraStcModelPool.RemoveActiveSlot(masterInd);
+            ModelEntityManager.TraStcModelPool.AddFreeSlot(masterInd);
+        }
+        else
+        {
+            ModelEntityManager.TraDynModelPool.RemoveActiveSlot(masterInd);
+            ModelEntityManager.TraDynModelPool.AddFreeSlot(masterInd);
+        }
+        ModelEntityManager.BumpTransientGeneration(masterInd);
+    }
+
+    public unsafe void Unload()
+    {
+        Raylib_cs.Model model = AssetManager.handles.Transient[masterInd];
+        if (model.Meshes == null) return;
+
+        AssetManager.handles.Transient[masterInd] = default;
+
+        for (int i = 0; i < model.MeshCount; i++)
+        {
+            model.Meshes[i].Indices = null;       // make raylib forget the array
+            Raylib.UnloadMesh(model.Meshes[i]);   // free the GPU buffers
+        }
+        Raylib.MemFree(model.Meshes);
+        Raylib.MemFree(model.Materials);
+        Raylib.MemFree(model.MeshMaterial);
+
+    }
+
+    public unsafe void ChangeMaterial(int materialIndex, int materialSlot)
+    {
+        if(isStale()) return;
+        if (materialIndex < 0 || materialIndex >= MaterialManager.MaterialAlloc) return;
+        Raylib_cs.Model model = AssetManager.handles.Transient[masterInd];
+        if (materialSlot < 0 || materialSlot >= model.MaterialCount) return;
+        model.Materials[materialSlot] = MaterialManager._mats[materialIndex];
+        //AssetManager.assetMatSlots.Transient[masterInd][materialSlot] = materialIndex;
+        
+    }
+
+    public Vector3 Position
+    {
+        get
+        {
+            if(isStale()) return new Vector3(float.NaN);
+            Matrix4x4 matrix = objMatrix;
+            return matrix.Translation;
+        }
+        
+    }
+
+    public Quaternion Rotation
+    {
+        get
+        {
+            if(isStale()) return new Quaternion(float.NaN, float.NaN, float.NaN, float.NaN);
+            Matrix4x4 matrix = objMatrix;
+            return (Matrix4x4.Decompose(matrix, out _, out Quaternion rot, out _)) ? rot : new Quaternion(float.NaN, float.NaN, float.NaN, float.NaN);
+        }
+        
+    }
+
+    public Vector3 Scale
+    {
+        get
+        {
+            if(isStale()) return new Vector3(float.NaN);
+            Matrix4x4 matrix = objMatrix;
+
+            return new Vector3(
+                new Vector3(matrix.M11, matrix.M12, matrix.M13).Length(),
+                new Vector3(matrix.M21, matrix.M22, matrix.M23).Length(),
+                new Vector3(matrix.M31, matrix.M32, matrix.M33).Length()
+            );
+        }
+        
+    }
+
+
+}
+
+public static class Se3DPool
+{
+    private static void Assign(Vector3 pos, Quaternion rot, Vector3 scale, AssetProperties prop, int i)
+    {
+        Raylib_cs.Model model = AssetManager.handles.Transient[i];
+        if (model.MeshCount == 0)
+            throw new InvalidOperationException(
+                $"Cannot spawn '{AssetManager.assetNames.Transient[i]}': the asset is unloaded.");
+        Matrix4x4 matrix = Conversions.ConvertToMatrix(pos, rot, scale);
+        if(prop.mobility == EntityMobility.Static)
+        {
+            ModelEntityManager.AssignStcTransientModel(matrix, i);
+        }
+        else
+        {
+            ModelEntityManager.AssignDynTransientModel(matrix, i);
+        }
+    }
+
+    public static Se3DObject Spawn(string assetName, Vector3 pos, Quaternion rot, Vector3 scale, int materialIndex = -1, int materialSlot = 0)
+    {
+        int i = AssetManager.masterAssetQuery[assetName];
+        AssetProperties props = AssetManager.assetProps.Transient[i];
+        Se3DObject obj = new Se3DObject(i, props); 
+        if (materialIndex >= 0) obj.ChangeMaterial(materialIndex, materialSlot);
+        Assign(pos, rot, scale, props, i);
+        return obj;
+    }
+
+    public static Se3DObject Spawn(Se3DObject oldObj, Vector3 pos, Quaternion rot, Vector3 scale, int materialIndex = -1, int materialSlot = 0)
+    {
+        if(!oldObj.IsValid)
+            throw new InvalidOperationException("Cannot respawn a handle that was never spawned.");
+            
+        int i = oldObj.masterInd;
+        Raylib_cs.Model model = AssetManager.handles.Transient[i];
+        Se3DObject obj = oldObj;
+        Assign(pos, rot, scale, obj.properties, i);
+        if (materialIndex >= 0) obj.ChangeMaterial(materialIndex, materialSlot);
+        return obj;
+    }
+
+
+
+    
+
+
+}

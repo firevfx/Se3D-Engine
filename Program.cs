@@ -24,19 +24,21 @@ class se3dEngine
 
        Raylib.InitWindow(screenWidth, screenHeight, "Se3D Engine");
        Raylib.SetWindowPosition(0, 35);
-       Raylib.SetTargetFPS(144);
+       Raylib.SetTargetFPS(0);
 
        // creates the third person camera
        ThirdPersonCamera TPCam = new ThirdPersonCamera();
 
+       bool physicsEnabled = false;
+
        /// creating physics here for now
        Vector3 gravity = new Vector3(0.0f, -9.81f, 0.0f);
        PhysicsSettings physSettings = new PhysicsSettings(gravity);
+
+       /// Running it across 5 threads on your computer
        Se3DPhysicsWorld physicsWorld = new Se3DPhysicsWorld(5, physSettings);
+       physicsEnabled = true;
 
-
-
-       
        // sets default material ready
        //Sets the plain white material as slot 0 in the _mats[] array in the MaterialManager
        MaterialManager.InitializeDefaultMaterial();
@@ -47,7 +49,7 @@ class se3dEngine
            /// parses the static LEVEL assets glb
            Se3DAssetParser.ParseGLB(staticLevelAssets, true);
            Se3DAssetParser.ParseGLB(dynamicLevelAssets, true);
-           //Se3DAssetParser.ParseGLB(staticTransientAssets, false);
+           Se3DAssetParser.ParseGLB(staticTransientAssets, false);
        }
        catch (InvalidOperationException e)
        {
@@ -65,7 +67,7 @@ class se3dEngine
 
        MaterialManager.LoadLightmapShaders(staticLightmapFS, staticLightmapVS); // LOAD LIGHTMAP SHADER
        MaterialManager.LoadLevelLightmap(lvlLightmapImage); // LOAD the level lightmap
-       MaterialManager.ApplyStaticLightmapToModels(); // Apply lightmap
+       //MaterialManager.ApplyStaticLightmapToModels(); // Apply lightmap
 
        MaterialManager.LoadInstanceShader(instanceShaderVS);
        MaterialManager.ApplyInstanceShader();
@@ -73,7 +75,11 @@ class se3dEngine
        AssetManager.SecureAssetLookup(); /// Secure asset lookup to frozen dictionary
 
        /// For now, here, it sets up the phyiscs shapes but this will be put elsewhere or change later
-       SetupPhysicsShapes(physicsWorld); 
+       if(physicsEnabled)
+       {
+            SetupPhysicsShapes(physicsWorld); 
+       }
+       
 
        Console.WriteLine($"Active model count: {ModelEntityManager.LvlStcModelPool.Pool.ActiveCountCutoff+ModelEntityManager.LvlDynModelPool.Pool.ActiveCountCutoff}");
        for (int i = 0; i < ModelEntityManager.LvlStcModelPool.Pool.ActiveCountCutoff; i++)
@@ -113,6 +119,7 @@ class se3dEngine
                 Raylib.UpdateCamera(ref TPCam.camera, CameraMode.Free);
 
                 /// LATER call step here, and ALWAYS BEFORE IT UPDATES THE SCRIPTS TO AVOID INTERFERENCE
+                /// Handles syncing the asset transforms to the physics already
                 physicsWorld.Step(deltaTime);
 
                 // Updates the game logic scripts

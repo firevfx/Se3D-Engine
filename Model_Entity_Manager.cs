@@ -14,15 +14,13 @@ public static class ModelEntityManager
     public static TransientEntityPool TraStcModelPool = new TransientEntityPool(Se3DAlloc.TransientModelAlloc);
     public static TransientEntityPool TraDynModelPool = new TransientEntityPool(Se3DAlloc.TransientModelAlloc);
 
-    public static LevelEntityPool LvlPhysicsModelPool = new LevelEntityPool(Se3DAlloc.LevelModelAlloc);
-    public static TransientEntityPool TraPhysicsModelPool = new TransientEntityPool(Se3DAlloc.TransientModelAlloc);
-
 
     public static void BumpTransientGeneration(int slot) => _transientModels[slot].GenerationCounter++;
     
 
     public static void AssignStcLevelModel(Matrix4x4 Matrix, int fixedIndex)
     {
+
         LvlStcModelPool.AddActiveSlot(fixedIndex);
         StoreLevelAsset(Matrix, fixedIndex);
         
@@ -35,47 +33,37 @@ public static class ModelEntityManager
         
     }
 
-    public static void AssignStcTransientModel(Matrix4x4 Matrix, int structIndex)
+    public static int AssignStcTransientModel(Matrix4x4 Matrix, int assetInd)
     {
-        TraStcModelPool.RemoveFreeSlot(structIndex);
-        TraStcModelPool.AddActiveSlot(structIndex);
-        StoreTransientAsset(Matrix, structIndex);
+        int freeSlot = TraStcModelPool.FindFreeSlot();
+        TraStcModelPool.RemoveFreeSlot(freeSlot);
+        TraStcModelPool.AddActiveSlot(freeSlot);
+        StoreTransientAsset(Matrix, freeSlot, assetInd);
+        return freeSlot;
     }
 
-    public static void AssignDynTransientModel(Matrix4x4 Matrix, int structIndex)
+    public static int AssignDynTransientModel(Matrix4x4 Matrix, int assetInd)
     {
-        TraDynModelPool.RemoveFreeSlot(structIndex);
-        TraDynModelPool.AddActiveSlot(structIndex);
-        StoreTransientAsset(Matrix, structIndex);
-    }
-
-
-    public static void AssignPhysicsLevelModel(Matrix4x4 Matrix, int fixedIndex)
-    {
-        StoreLevelAsset(Matrix, fixedIndex);
-        LvlPhysicsModelPool.AddActiveSlot(fixedIndex);
-    }
-
-    public static void AssignPhysicsTransientModel(Matrix4x4 Matrix, int structIndex)
-    {
-        StoreTransientAsset(Matrix, structIndex);
-        TraPhysicsModelPool.AddActiveSlot(structIndex);
+        int freeSlot = TraDynModelPool.FindFreeSlot();
+        TraDynModelPool.RemoveFreeSlot(freeSlot);
+        TraDynModelPool.AddActiveSlot(freeSlot);
+        StoreTransientAsset(Matrix, freeSlot, assetInd);
+        return freeSlot;
     }
 
 
-
-  
-    public static void StoreLevelAsset(Matrix4x4 matrix, int fixedIndex)
+    public static void StoreLevelAsset(Matrix4x4 matrix, int fixedMasterIndex)
     {
-        var modelData = new ModelEntity(matrix);
-        _levelModels[fixedIndex] = new LevelEntity<ModelEntity>(modelData, fixedIndex);
+        var modelData = new ModelEntity(matrix, fixedMasterIndex);
+        _levelModels[fixedMasterIndex] = new LevelEntity<ModelEntity>(modelData, fixedMasterIndex);
     }
 
-    public static void StoreTransientAsset(Matrix4x4 matrix, int structIndex)
+    public static void StoreTransientAsset(Matrix4x4 matrix, int structIndex, int assetIndex)
     {
         int gen = _transientModels[structIndex].GenerationCounter;
-        var modelData = new ModelEntity(matrix);
+        var modelData = new ModelEntity(matrix, assetIndex);
         _transientModels[structIndex] = new TransientEntity<ModelEntity>(modelData, structIndex);
+        Console.WriteLine($"StructIndex: {structIndex}, AssetIndex: {assetIndex}");
         _transientModels[structIndex].GenerationCounter = gen;
         
     }

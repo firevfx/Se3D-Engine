@@ -111,5 +111,13 @@ public struct TransientEntityPool
         Pool.ActiveCountCutoff++;
     }
 
+    public int FindFreeSlot()
+    {
+        /// Returns the slot here, and if its -1 (Aka it doesnt exist), keep it like this intentionally.
+        /// If it returns -1 it will throw an error when this slot is used which is what I want
+        if((FreeCountCutoff) == 0) return -1;
+        return DynFreeIndices[FreeCountCutoff-1]; 
+    }
+
 
 }

@@ -15,7 +15,7 @@ public class SpawnTest : Se3DScript
        // Vector3 scale;
         if(Raylib.IsKeyPressed(KeyboardKey.Space))
         {
-            obj = Se3DPool.Spawn("STC_COL_CYLINDER", new Vector3(-4.6f, 1.1f, 4.6f), new Quaternion(0.0f, 0.0f, 0.0f, 1.0f), new Vector3(7.2f, 7.2f, 7.2f), 0);
+            obj = Se3DPool.Spawn("STC_COL_CUBE", new Vector3(-4.6f, 1.1f, 4.6f), new Quaternion(0.0f, 0.0f, 0.0f, 1.0f), new Vector3(7.2f, 7.2f, 7.2f));
             Console.WriteLine("SPAWNED TRANSIENT");
             Console.WriteLine($"Position after spawn: {obj.Position}");
             Console.WriteLine($"Rotation after spawn: {obj.Rotation}");

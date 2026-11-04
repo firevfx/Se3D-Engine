@@ -22,8 +22,8 @@ public static class Se3DRendering
         for(int i = 0; i < lvlStcCutoff; i++)
         {
             int index = lvlStcActiveInd[i];
-            ref readonly Raylib_cs.Model handle = ref levelHandles[index];
             ref readonly var stcLvlStruct = ref levelModels[index];
+            ref readonly Raylib_cs.Model handle = ref levelHandles[stcLvlStruct.Base.AssetIndex];
             Se3DDrawModel(handle, stcLvlStruct.Base.transformMatrix);
         }
 
@@ -31,8 +31,8 @@ public static class Se3DRendering
         for(int i = 0; i < lvlDynCutoff; i++)
         {
             int index = lvlDynActiveInd[i];
-            ref readonly Raylib_cs.Model handle = ref levelHandles[index];
             ref readonly var dynLvlStruct = ref levelModels[index];
+            ref readonly Raylib_cs.Model handle = ref levelHandles[dynLvlStruct.Base.AssetIndex];
             Se3DDrawModel(handle, dynLvlStruct.Base.transformMatrix);
         }
 
@@ -40,8 +40,8 @@ public static class Se3DRendering
         for(int i = 0; i < traStcCutoff; i++)
         {
             int index = traStcActiveInd[i];
-            ref readonly Raylib_cs.Model handle = ref transientHandles[index];
             ref readonly var stcTraStruct = ref transientModels[index];
+            ref readonly Raylib_cs.Model handle = ref transientHandles[stcTraStruct.Base.AssetIndex];
             Se3DDrawModel(handle, stcTraStruct.Base.transformMatrix);
         }
 
@@ -49,8 +49,8 @@ public static class Se3DRendering
         for(int i = 0; i < traDynCutoff; i++)
         {
             int index = traDynActiveInd[i];
-            ref readonly Raylib_cs.Model handle = ref transientHandles[index];
             ref readonly var dynTraStruct = ref transientModels[index];
+            ref readonly Raylib_cs.Model handle = ref transientHandles[dynTraStruct.Base.AssetIndex];
             Se3DDrawModel(handle, dynTraStruct.Base.transformMatrix);
         }
     }

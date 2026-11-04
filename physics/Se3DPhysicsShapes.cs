@@ -13,7 +13,7 @@ public static class Se3DPhysicsShapes
 {
     public static BodyHandle CreateDynamicBox(Simulation sim, Vector3 pos, Quaternion rot, Vector3 size, float mass = 1.0f)
     {
-        var box = new Box(size.X, size.Y, size.Z);
+        var box = new Box(size.X/2, size.Y/2, size.Z/2);
         var boxInertia = box.ComputeInertia(mass);
         TypedIndex boxShapeIndex = sim.Shapes.Add(box);
         BodyDescription dynBoxDescription = BodyDescription.CreateDynamic(

@@ -1,6 +1,4 @@
 using System.Numerics;
-using Raylib_cs;
-using System.Collections.Frozen;
 
 
 public readonly struct AssetTable<T> 

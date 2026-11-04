@@ -7,9 +7,10 @@ public struct ModelEntity
     public int[] matSlots { get; set; } = null!;
     public int shapeInd { get; set; }
     public int AssetIndex;
-    public ModelEntity(Matrix4x4 tMatrix)
+    public ModelEntity(Matrix4x4 tMatrix, int assetInd)
     {
         transformMatrix = tMatrix;
+        AssetIndex = assetInd;
     }
 
 }

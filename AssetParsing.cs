@@ -196,6 +196,8 @@ public static class Se3DAssetParser
 
     public static void ParseGLB(string glbPath, bool isLevel)
     {
+        if (!File.Exists(glbPath)) return;
+        
         ModelRoot root = ModelRoot.Load(glbPath);
 
         int currentAlloc;
@@ -257,6 +259,7 @@ public static class Se3DAssetParser
                 // SharpGLTF manages extras via a LogicalNode's Extras property which behaves as a JsonNode framework object
                 mob = ParseCustomProperty(firstNode, "mobility");
                 collisionShape = ParseCustomProperty(firstNode, "collision");
+                Console.WriteLine($"Node: {firstNode.Name}, Collision: {collisionShape}");
             }
 
             /// PARSES IT
@@ -286,11 +289,10 @@ public static class Se3DAssetParser
                 AssetManager.AddTransientAsset(assetName, rayModel, counterIndex);
 
                  /// ASSET MANAGER: ADDS OUR CUSTOM PROPERTIES
-                AssetManager.AddCustomProps(mob, collisionShape, counterIndex, !isLevel);         
+                AssetManager.AddCustomProps(mob, collisionShape, counterIndex, isLevel);         
             }
 
-            
-
+        
             counterIndex++; // increment
         } 
 
@@ -347,7 +349,7 @@ public static class Se3DAssetParser
                 AssetManager.AddTransientAsset(assetName, rayModel, counterIndex);
 
                 /// ASSET MANAGER: ADDS OUR CUSTOM PROPERTIES
-                AssetManager.AddCustomProps(mob, collisionShape, counterIndex, !isLevel);              
+                AssetManager.AddCustomProps(mob, collisionShape, counterIndex, isLevel);              
             }
 
             

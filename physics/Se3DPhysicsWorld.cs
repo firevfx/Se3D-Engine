@@ -12,7 +12,7 @@ using System.Runtime.CompilerServices;
 public class Se3DPhysicsWorld
 {
     public PhysicsSettings settings;
-    public readonly int threadCount;
+    public readonly int ThreadCount;
     
     public ShapeManager shapeManager;
     public Simulation sim;
@@ -25,15 +25,15 @@ public class Se3DPhysicsWorld
     private BufferPool simBuffer;
 
 
-    public Se3DPhysicsWorld(int amountOfThreads, PhysicsSettings Settings)
+    public Se3DPhysicsWorld(int threadCount, PhysicsSettings Settings)
     {
         settings = Settings;
-        threadCount = Math.Clamp(amountOfThreads, 1, Math.Max(1, Environment.ProcessorCount-1));  /// caps the threads to one less than the hardware thread countn to prevent issues and makes sure its minimum 1
+        ThreadCount = Math.Clamp(threadCount, 1, Math.Max(1, Environment.ProcessorCount-1));  /// caps the threads to one less than the hardware thread countn to prevent issues and makes sure its minimum 1
 
         simBuffer = new BufferPool();
-        collisionPools = new BufferPool[threadCount];
+        collisionPools = new BufferPool[ThreadCount];
 
-        for(int i = 0; i < threadCount; i++)
+        for(int i = 0; i < ThreadCount; i++)
         {
             collisionPools[i] = new BufferPool();
         }
@@ -49,14 +49,14 @@ public class Se3DPhysicsWorld
             new SolveDescription(8, 1)
         );
 
-        threadDispatcher = new ThreadDispatcher(threadCount);
+        threadDispatcher = new ThreadDispatcher(ThreadCount);
 
         shapeManager = new ShapeManager();
     }
 
     public void Step(float dt)
     {
-        for (int w = 0; w < threadCount; w++)
+        for (int w = 0; w < ThreadCount; w++)
             CollisionLists[w].Count = 0;
 
         if (dt <= 0f) //// Skips any deltaTime thats less or equal than 0 given BEPU does not accept negative dt.
@@ -69,8 +69,8 @@ public class Se3DPhysicsWorld
 
     public void SetupWorkerLists()
     {
-        CollisionLists = new QuickList<CollisionData>[threadCount];
-        for (int i = 0; i < threadCount; i++)
+        CollisionLists = new QuickList<CollisionData>[ThreadCount];
+        for (int i = 0; i < ThreadCount; i++)
         {  
             CollisionLists[i] = new QuickList<CollisionData>(perThreadLimit, collisionPools[i]);
         }

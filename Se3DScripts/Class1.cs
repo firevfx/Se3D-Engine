@@ -6,36 +6,19 @@ namespace Se3DScripts;
 
 public class SpawnTest : Se3DScript
 {
-    Se3DObject obj;
+    public void Start()
+    {
+        Vector3 pos = new Vector3(0.0f, 0.5f, 7.9f);
+        Quaternion rot = new Quaternion(1, 0, 0, 0);
+        Vector3 scale = new Vector3(1.0f, 1.0f, 1.0f);
+        Se3DObject cube = Se3DPool.Spawn("DYN_CUBE", pos, rot, scale);
+        
+    }
+
     public void Update(float deltaTime)
     {
         
-        //Vector3 pos;
-       // Quaternion rot;
-       // Vector3 scale;
-        if(Raylib.IsKeyPressed(KeyboardKey.Space))
-        {
-            obj = Se3DPool.Spawn("STC_COL_CUBE", new Vector3(-4.6f, 1.1f, 4.6f), new Quaternion(0.0f, 0.0f, 0.0f, 1.0f), new Vector3(7.2f, 7.2f, 7.2f));
-            Console.WriteLine("SPAWNED TRANSIENT");
-            Console.WriteLine($"Position after spawn: {obj.Position}");
-            Console.WriteLine($"Rotation after spawn: {obj.Rotation}");
-            Console.WriteLine($"Scale after spawn: {obj.Scale}");
-        }
-        if(Raylib.IsKeyPressed(KeyboardKey.Tab))
-        {
-            obj.Destroy();
-            Console.WriteLine("DESTROYED TRANSIENT");
-            Console.WriteLine($"Destroyed. Position now: {obj.Position}");
-
-        }
-        if(Raylib.IsKeyPressed(KeyboardKey.G))
-        {
-            obj.Unload();
-            Console.WriteLine("UNLOADED TRANSIENT");
-
-        }
-        
-        
     }
+
 }
 

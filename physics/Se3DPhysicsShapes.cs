@@ -45,8 +45,9 @@ public static class Se3DPhysicsShapes
     {
         var box = new Box(size.X, size.Y, size.Z);
         TypedIndex boxShapeIndex = sim.Shapes.Add(box);
+        Vector3 newPos = new Vector3(pos.X, pos.Y+(size.Y), pos.Z);
         StaticDescription stcBoxDescription = new StaticDescription(
-            new RigidPose(pos, rot),
+            new RigidPose(newPos, rot),
             boxShapeIndex
         );
         StaticHandle stcHandle = sim.Statics.Add(stcBoxDescription);
@@ -57,10 +58,9 @@ public static class Se3DPhysicsShapes
     {
         var boxPlane = new Box(size.X, size.Y, size.Z);
         TypedIndex boxPlaneShapeIndex = sim.Shapes.Add(boxPlane);
-        float halfScale = size.Y / 2;
-        Vector3 newPos = new Vector3(pos.X, pos.Y - halfScale, pos.Z);
+        
         StaticDescription stcBoxPlaneDescription = new StaticDescription(
-            new RigidPose(newPos, rot),
+            new RigidPose(pos, rot),
             boxPlaneShapeIndex
         );
         StaticHandle stcHandle = sim.Statics.Add(stcBoxPlaneDescription);

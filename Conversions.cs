@@ -98,6 +98,11 @@ public static class Conversions
         return m;
     }
 
+    public static float ToRadians(float num)
+    {
+        return num * (MathF.PI / 180.0f);
+    }
+
 
 
     public static int FindIndex<T>(IReadOnlyList<T> list, Func <T, bool> match)

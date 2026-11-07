@@ -24,20 +24,20 @@ class se3dEngine
 
        Raylib.InitWindow(screenWidth, screenHeight, "Se3D Engine");
        Raylib.SetWindowPosition(0, 35);
-       Raylib.SetTargetFPS(0);
+       Raylib.SetTargetFPS(144);
 
        // creates the third person camera
-       ThirdPersonCamera TPCam = new ThirdPersonCamera();
-
-       bool physicsEnabled = false;
+       Vector3 cameraPos = new Vector3(-15.3f, 6.6f, -7.5f);
+       Vector3 cameraRot = new Vector3(72.6f, 269.7f, 0.0f);
+       float fov = 26.991f;
+       ThirdPersonCamera TPCam = new ThirdPersonCamera(cameraPos, cameraRot, fov);
 
        /// creating physics here for now
        Vector3 gravity = new Vector3(0.0f, -9.81f, 0.0f);
        PhysicsSettings physSettings = new PhysicsSettings(gravity);
 
        /// Running it across 5 threads on your computer
-       Se3DPhysicsWorld physicsWorld = new Se3DPhysicsWorld(5, physSettings);
-       physicsEnabled = true;
+       Se3DPhysicsWorld physicsWorld = new Se3DPhysicsWorld(threadCount: 5, physSettings);
 
        // sets default material ready
        //Sets the plain white material as slot 0 in the _mats[] array in the MaterialManager
@@ -47,9 +47,11 @@ class se3dEngine
        try
        {
            /// parses the static LEVEL assets glb
-           Se3DAssetParser.ParseGLB(staticLevelAssets, true);
-           Se3DAssetParser.ParseGLB(dynamicLevelAssets, true);
-           Se3DAssetParser.ParseGLB(staticTransientAssets, false);
+           Se3DAssetParser.ParseGLB(staticLevelAssets, isLevel: true);
+           Se3DAssetParser.ParseGLB(dynamicLevelAssets, isLevel: true);
+
+           /// parses the static TRANSIENT assets glb
+           Se3DAssetParser.ParseGLB(staticTransientAssets, isLevel: false);
        }
        catch (InvalidOperationException e)
        {
@@ -67,7 +69,7 @@ class se3dEngine
 
        MaterialManager.LoadLightmapShaders(staticLightmapFS, staticLightmapVS); // LOAD LIGHTMAP SHADER
        MaterialManager.LoadLevelLightmap(lvlLightmapImage); // LOAD the level lightmap
-       //MaterialManager.ApplyStaticLightmapToModels(); // Apply lightmap
+       MaterialManager.ApplyStaticLightmapToModels(); // Apply lightmap
 
        MaterialManager.LoadInstanceShader(instanceShaderVS);
        MaterialManager.ApplyInstanceShader();
@@ -75,29 +77,8 @@ class se3dEngine
        AssetManager.SecureAssetLookup(); /// Secure asset lookup to frozen dictionary
 
        /// For now, here, it sets up the phyiscs shapes but this will be put elsewhere or change later
-       if(physicsEnabled)
-       {
-            SetupPhysicsShapes(physicsWorld); 
-       }
+       SetupPhysicsShapes(physicsWorld); 
        
-
-       Console.WriteLine($"Active model count: {ModelEntityManager.LvlStcModelPool.Pool.ActiveCountCutoff+ModelEntityManager.LvlDynModelPool.Pool.ActiveCountCutoff}");
-       for (int i = 0; i < ModelEntityManager.LvlStcModelPool.Pool.ActiveCountCutoff; i++)
-       {
-           int idx = ModelEntityManager.LvlStcModelPool.Pool.ActiveIndices[i];
-           var e = ModelEntityManager.LevelModels[idx];
-           //Matrix4x4.Decompose(e.Base.transformMatrix, out scale, out pos);
-           //Console.WriteLine($" name: {AssetManager._assetNames[idx]}, slot {idx}, pos={pos}, scale={scale}");
-       }
-
-       for (int i = 0; i < ModelEntityManager.LvlDynModelPool.Pool.ActiveCountCutoff; i++)
-       {
-           int idx = ModelEntityManager.LvlDynModelPool.Pool.ActiveIndices[i];
-           var e = ModelEntityManager.LevelModels[idx];
-           //Matrix4x4.Decompose(e.Base.transformMatrix, out scale, out pos);
-           //Console.WriteLine($" name: {AssetManager._assetNames[idx]}, slot {idx}, pos={pos}, scale={scale}");
-       }
-
        // Loads the Se3D game logic scripts
        Se3DScriptManager.LoadScripts();
 
@@ -116,7 +97,7 @@ class se3dEngine
             
                 //Raylib.DrawGrid(20, 1.0f);
 
-                Raylib.UpdateCamera(ref TPCam.camera, CameraMode.Free);
+                //Raylib.UpdateCamera(ref TPCam.camera, CameraMode.Free);
 
                 /// LATER call step here, and ALWAYS BEFORE IT UPDATES THE SCRIPTS TO AVOID INTERFERENCE
                 /// Handles syncing the asset transforms to the physics already
@@ -133,15 +114,9 @@ class se3dEngine
                 /// RENDERS the instanced model pools
                 Se3DRendering.RenderInstancedModelPools();
 
-                
-                
-                
-
-                
                 //long allocatedThisFrame = GC.GetAllocatedBytesForCurrentThread() - bytesBeforePrint;
                 //Console.WriteLine($"Engine Leaked: {allocatedThisFrame} bytes");
-                
-            
+                           
             Raylib.EndMode3D();
 
             Raylib.DrawFPS(10,10);
@@ -187,7 +162,7 @@ class se3dEngine
 
             if(shapeType == AssetManager.ShapeType.Plane)
             {
-                Console.WriteLine("WE FOUND ONE OF TYPE PLANE");
+                Console.WriteLine("WE FOUND ONE OF TYPE PLANE, GOTCHA");
                 Matrix4x4 m = lvlModelEnts[i].Base.transformMatrix;
                 Matrix4x4.Decompose(m, out Vector3 scale, out Quaternion rot, out Vector3 pos);
                 AssetManager.EntityMobility mob = AssetManager.assetProps.Level[i].mobility;

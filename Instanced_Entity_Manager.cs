@@ -12,17 +12,17 @@ public static class InstancedEntityManager
     public static LevelEntityPool LvlStcInstModelPool = new LevelEntityPool(Se3DAlloc.LevelModelAlloc);
     public static TransientEntityPool TraStcInstModelPool = new TransientEntityPool(Se3DAlloc.TransientModelAlloc);
 
-    public static void AssignLvlInstancedModel(Matrix4x4[] matrices, int structIndex)
+    public static void AssignLvlInstancedModel(int assetInd, Matrix4x4[] matrices, int structIndex)
     {
-        var instData = new InstancedModelEntity(matrices, matrices.Length);
+        var instData = new InstancedModelEntity(assetInd, matrices, matrices.Length);
         _levelInstModels[structIndex] = new LevelEntity<InstancedModelEntity>(instData, structIndex); // struct index is the fixed index
         LvlStcInstModelPool.AddActiveSlot(structIndex);
 
     }
 
-    public static void AssignTraInstancedModel(Matrix4x4[] matrices, int structIndex, int count)
+    public static void AssignTraInstancedModel(int assetInd, Matrix4x4[] matrices, int structIndex, int count)
     {
-        var instData = new InstancedModelEntity(matrices, count);
+        var instData = new InstancedModelEntity(assetInd, matrices, count);
         _transientInstModels[structIndex] = new TransientEntity<InstancedModelEntity>(instData, structIndex); // struct index is the fixed index
         TraStcInstModelPool.AddActiveSlot(structIndex);
         TraStcInstModelPool.RemoveFreeSlot(structIndex);

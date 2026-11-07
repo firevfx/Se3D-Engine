@@ -94,11 +94,13 @@ public static class MaterialManager
     public static unsafe void ApplyStaticLightmapToModels()
     {
         if (!hasLightmapImage || !hasLightmapShader) return;
-
+        Se3DPoolComponent<int> lvlStcActiveInd = new Se3DPoolComponent<int>(ModelEntityManager.LvlStcModelPool.Pool.ActiveIndices);
+        Se3DPoolComponent<LevelEntity<ModelEntity>> levelModels = new Se3DPoolComponent<LevelEntity<ModelEntity>>(ModelEntityManager.LevelModels);
         for(int i = 0; i < ModelEntityManager.LvlStcModelPool.Pool.ActiveCountCutoff; i++)
         {
-            int idx = ModelEntityManager.LvlStcModelPool.Pool.ActiveIndices[i];
-            Raylib_cs.Model lvlStcModel = AssetManager.handles.Level[idx];
+            int structIdx = lvlStcActiveInd[i];
+            int assetIdx = levelModels[structIdx].Base.AssetIndex;
+            Raylib_cs.Model lvlStcModel = AssetManager.handles[assetIdx];
             for(int m = 0; m < lvlStcModel.MaterialCount; m++)
             {
                 lvlStcModel.Materials[m].Shader = lightmapShader;
@@ -116,10 +118,13 @@ public static class MaterialManager
 
     public static unsafe void ApplyInstanceShader()
     {
+        Se3DPoolComponent<LevelEntity<InstancedModelEntity>> levelInstModels = new Se3DPoolComponent<LevelEntity<InstancedModelEntity>>(InstancedEntityManager.LevelInstModels); 
+        Se3DPoolComponent<TransientEntity<InstancedModelEntity>> transientInstModels = new Se3DPoolComponent<TransientEntity<InstancedModelEntity>>(InstancedEntityManager.TransientInstModels);
         for (int i = 0; i < InstancedEntityManager.LvlStcInstModelPool.Pool.ActiveCountCutoff; i++)
         {
             int index = InstancedEntityManager.LvlStcInstModelPool.Pool.ActiveIndices[i];
-            Raylib_cs.Model model = AssetManager.handles.Level[index];
+            int assetIdx = levelInstModels[index].Base.AssetIndex;
+            Raylib_cs.Model model = AssetManager.handles[assetIdx];
             for (int s = 0; s < model.MaterialCount; s++)
                 model.Materials[s].Shader = instanceShader;
         }

@@ -13,8 +13,7 @@ public static class Se3DRendering
         Se3DPoolComponent<int> lvlDynActiveInd = new Se3DPoolComponent<int>(ModelEntityManager.LvlDynModelPool.Pool.ActiveIndices);
         Se3DPoolComponent<int> traStcActiveInd = new Se3DPoolComponent<int>(ModelEntityManager.TraStcModelPool.Pool.ActiveIndices);
         Se3DPoolComponent<int> traDynActiveInd = new Se3DPoolComponent<int>(ModelEntityManager.TraDynModelPool.Pool.ActiveIndices);
-        Se3DPoolComponent<Raylib_cs.Model> levelHandles = new Se3DPoolComponent<Raylib_cs.Model>(AssetManager.handles.Level);
-        Se3DPoolComponent<Raylib_cs.Model> transientHandles = new Se3DPoolComponent<Raylib_cs.Model>(AssetManager.handles.Transient);
+        Se3DPoolComponent<Raylib_cs.Model> Handles = new Se3DPoolComponent<Raylib_cs.Model>(AssetManager.handles);
         Se3DPoolComponent<LevelEntity<ModelEntity>> levelModels = new Se3DPoolComponent<LevelEntity<ModelEntity>>(ModelEntityManager.LevelModels); 
         Se3DPoolComponent<TransientEntity<ModelEntity>> transientModels = new Se3DPoolComponent<TransientEntity<ModelEntity>>(ModelEntityManager.TransientModels); 
 
@@ -23,8 +22,8 @@ public static class Se3DRendering
         {
             int index = lvlStcActiveInd[i];
             ref readonly var stcLvlStruct = ref levelModels[index];
-            ref readonly Raylib_cs.Model handle = ref levelHandles[stcLvlStruct.Base.AssetIndex];
-            Se3DDrawModel(handle, stcLvlStruct.Base.transformMatrix);
+            ref readonly Raylib_cs.Model assetHandle = ref Handles[stcLvlStruct.Base.AssetIndex];
+            Se3DDrawModel(assetHandle, stcLvlStruct.Base.transformMatrix);
         }
 
         int lvlDynCutoff = Math.Min(ModelEntityManager.LvlDynModelPool.Pool.ActiveCountCutoff, lvlDynActiveInd.Length);
@@ -32,8 +31,8 @@ public static class Se3DRendering
         {
             int index = lvlDynActiveInd[i];
             ref readonly var dynLvlStruct = ref levelModels[index];
-            ref readonly Raylib_cs.Model handle = ref levelHandles[dynLvlStruct.Base.AssetIndex];
-            Se3DDrawModel(handle, dynLvlStruct.Base.transformMatrix);
+            ref readonly Raylib_cs.Model assetHandle = ref Handles[dynLvlStruct.Base.AssetIndex];
+            Se3DDrawModel(assetHandle, dynLvlStruct.Base.transformMatrix);
         }
 
         int traStcCutoff = Math.Min(ModelEntityManager.TraStcModelPool.Pool.ActiveCountCutoff, traStcActiveInd.Length);
@@ -41,8 +40,8 @@ public static class Se3DRendering
         {
             int index = traStcActiveInd[i];
             ref readonly var stcTraStruct = ref transientModels[index];
-            ref readonly Raylib_cs.Model handle = ref transientHandles[stcTraStruct.Base.AssetIndex];
-            Se3DDrawModel(handle, stcTraStruct.Base.transformMatrix);
+            ref readonly Raylib_cs.Model assetHandle = ref Handles[stcTraStruct.Base.AssetIndex];
+            Se3DDrawModel(assetHandle, stcTraStruct.Base.transformMatrix);
         }
 
         int traDynCutoff = Math.Min(ModelEntityManager.TraDynModelPool.Pool.ActiveCountCutoff, traDynActiveInd.Length);
@@ -50,8 +49,8 @@ public static class Se3DRendering
         {
             int index = traDynActiveInd[i];
             ref readonly var dynTraStruct = ref transientModels[index];
-            ref readonly Raylib_cs.Model handle = ref transientHandles[dynTraStruct.Base.AssetIndex];
-            Se3DDrawModel(handle, dynTraStruct.Base.transformMatrix);
+            ref readonly Raylib_cs.Model assetHandle = ref Handles[dynTraStruct.Base.AssetIndex];
+            Se3DDrawModel(assetHandle, dynTraStruct.Base.transformMatrix);
         }
     }
 
@@ -59,8 +58,7 @@ public static class Se3DRendering
     {
         ///!!!!!
         //// Creates the optimized regular INSTANCED MODEL pool arrays, provides no out of bounds check and makes reading it much faster.
-        Se3DPoolComponent<Raylib_cs.Model> levelHandles = new Se3DPoolComponent<Raylib_cs.Model>(AssetManager.handles.Level);
-        Se3DPoolComponent<Raylib_cs.Model> transientHandles = new Se3DPoolComponent<Raylib_cs.Model>(AssetManager.handles.Transient);
+        Se3DPoolComponent<Raylib_cs.Model> Handles = new Se3DPoolComponent<Raylib_cs.Model>(AssetManager.handles);
         Se3DPoolComponent<LevelEntity<InstancedModelEntity>> levelInstModels = new Se3DPoolComponent<LevelEntity<InstancedModelEntity>>(InstancedEntityManager.LevelInstModels); 
         Se3DPoolComponent<TransientEntity<InstancedModelEntity>> transientInstModels = new Se3DPoolComponent<TransientEntity<InstancedModelEntity>>(InstancedEntityManager.TransientInstModels);
         Se3DPoolComponent<int> lvlStcInstActiveInd = new Se3DPoolComponent<int>(InstancedEntityManager.LvlStcInstModelPool.Pool.ActiveIndices);
@@ -70,21 +68,21 @@ public static class Se3DRendering
         for(int i = 0; i < lvlStcInstCutoff; i++)
         {
             int index = lvlStcInstActiveInd[i];
-            ref readonly Raylib_cs.Model handle = ref levelHandles[index];
             ref readonly var stcLvlInstStruct = ref levelInstModels[index];
+            ref readonly Raylib_cs.Model assetHandle = ref Handles[stcLvlInstStruct.Base.AssetIndex];
             var transformMatrices = stcLvlInstStruct.Base.transformMatrices;
-            Se3DDrawModelInstanced(handle, transformMatrices, transformMatrices.Length);
+            Se3DDrawModelInstanced(assetHandle, transformMatrices, transformMatrices.Length);
         }
 
         int traStcInstCutoff = Math.Min(InstancedEntityManager.TraStcInstModelPool.Pool.ActiveCountCutoff, traStcInstActiveInd.Length);
         for (int i = 0; i < traStcInstCutoff; i++)
         {
             int index = traStcInstActiveInd[i];
-            ref readonly Raylib_cs.Model handle = ref transientHandles[index];
             ref readonly var traStcInstStruct = ref transientInstModels[index];
+            ref readonly Raylib_cs.Model assetHandle = ref Handles[traStcInstStruct.Base.AssetIndex];
             int instCount = traStcInstStruct.Base.Count;
             var transformMatrices = traStcInstStruct.Base.transformMatrices;
-            Se3DDrawModelInstanced(handle, transformMatrices, instCount);
+            Se3DDrawModelInstanced(assetHandle, transformMatrices, instCount);
         }
 
 

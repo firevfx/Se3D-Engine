@@ -11,6 +11,33 @@ using System.Runtime.CompilerServices;
 
 public static class Se3DPhysicsShapes
 {
+    public static StaticHandle CreateStaticPlane(Simulation sim, Vector3 pos, Quaternion rot, Vector3 size)
+    {
+        var boxPlane = new Box(size.X, size.Y, size.Z);
+        TypedIndex boxPlaneShapeIndex = sim.Shapes.Add(boxPlane);
+        
+        StaticDescription stcBoxPlaneDescription = new StaticDescription(
+            new RigidPose(pos, rot),
+            boxPlaneShapeIndex
+        );
+        StaticHandle stcHandle = sim.Statics.Add(stcBoxPlaneDescription);
+        return stcHandle;
+    }
+
+    public static StaticHandle CreateStaticBox(Simulation sim, Vector3 pos, Quaternion rot, Vector3 size)
+    {
+        var box = new Box(size.X, size.Y, size.Z);
+        TypedIndex boxShapeIndex = sim.Shapes.Add(box);
+        Vector3 newPos = new Vector3(pos.X, pos.Y+(size.Y), pos.Z);
+        StaticDescription stcBoxDescription = new StaticDescription(  
+            new RigidPose(newPos, rot),
+            boxShapeIndex
+        );
+        StaticHandle stcHandle = sim.Statics.Add(stcBoxDescription);
+        return stcHandle;
+    }
+
+
     public static BodyHandle CreateDynamicBox(Simulation sim, Vector3 pos, Quaternion rot, Vector3 size, float mass = 1.0f)
     {
         var box = new Box(size.X/2, size.Y/2, size.Z/2);
@@ -41,30 +68,47 @@ public static class Se3DPhysicsShapes
         return bodyHandle;
     }
 
-    public static StaticHandle CreateStaticBox(Simulation sim, Vector3 pos, Quaternion rot, Vector3 size)
+    public static StaticHandle CreateStaticSphere(Simulation sim, Vector3 pos, Quaternion rot, float radius)
     {
-        var box = new Box(size.X, size.Y, size.Z);
-        TypedIndex boxShapeIndex = sim.Shapes.Add(box);
-        Vector3 newPos = new Vector3(pos.X, pos.Y+(size.Y), pos.Z);
-        StaticDescription stcBoxDescription = new StaticDescription(
-            new RigidPose(newPos, rot),
-            boxShapeIndex
+        var sphere = new Sphere(radius);
+        TypedIndex sphereShapeIndex = sim.Shapes.Add(sphere);
+        
+        StaticDescription stcSphereDescription = new StaticDescription(
+            new RigidPose(pos, rot),
+            sphereShapeIndex
         );
-        StaticHandle stcHandle = sim.Statics.Add(stcBoxDescription);
+        StaticHandle stcHandle = sim.Statics.Add(stcSphereDescription);
         return stcHandle;
     }
 
-    public static StaticHandle CreateStaticPlane(Simulation sim, Vector3 pos, Quaternion rot, Vector3 size)
+    public static BodyHandle CreateDynamicSphere(Simulation sim, Vector3 pos, Quaternion rot, float radius, float mass = 1.0f)
     {
-        var boxPlane = new Box(size.X, size.Y, size.Z);
-        TypedIndex boxPlaneShapeIndex = sim.Shapes.Add(boxPlane);
-        
-        StaticDescription stcBoxPlaneDescription = new StaticDescription(
+        var sphere = new Sphere(radius);
+        var sphereInertia = sphere.ComputeInertia(mass);
+        TypedIndex sphereShapeIndex = sim.Shapes.Add(sphere);
+        BodyDescription dynSphereDescription = BodyDescription.CreateDynamic(
             new RigidPose(pos, rot),
-            boxPlaneShapeIndex
+            inertia: sphereInertia,
+            sphereShapeIndex,
+            activity: 0.01f
         );
-        StaticHandle stcHandle = sim.Statics.Add(stcBoxPlaneDescription);
-        return stcHandle;
+
+        BodyHandle bodyHandle = sim.Bodies.Add(dynSphereDescription);
+        return bodyHandle;
+    }
+
+    public static BodyHandle CreateKinematicSphere(Simulation sim, Vector3 pos, Quaternion rot, float radius)
+    {
+        var sphere = new Sphere(radius);
+        TypedIndex sphereShapeIndex = sim.Shapes.Add(sphere);
+        BodyDescription dynSphereDescription = BodyDescription.CreateKinematic(
+            new RigidPose(pos, rot),
+            sphereShapeIndex,
+            activity: 0.01f
+        );
+
+        BodyHandle bodyHandle = sim.Bodies.Add(dynSphereDescription);
+        return bodyHandle;
     }
 
 }

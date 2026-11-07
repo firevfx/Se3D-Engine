@@ -41,47 +41,37 @@ public static class AssetManager
 
     private static Dictionary<string, int> assetNameSlotsTemp = new Dictionary<string, int>();
 
-    public static AssetTable<Raylib_cs.Model> handles = new AssetTable<Raylib_cs.Model>(Se3DAlloc.LevelModelAlloc, Se3DAlloc.TransientModelAlloc);
+    public static Raylib_cs.Model[] handles = new Raylib_cs.Model[Se3DAlloc.LevelModelAlloc + Se3DAlloc.TransientModelAlloc];
 
-    public static AssetTable<string> assetNames = new AssetTable<string>(Se3DAlloc.LevelModelAlloc, Se3DAlloc.TransientModelAlloc);
+    public static string[] assetNames = new string[Se3DAlloc.LevelModelAlloc + Se3DAlloc.TransientModelAlloc];
     
-    public static AssetTable<AssetProperties> assetProps = new AssetTable<AssetProperties>(Se3DAlloc.LevelModelAlloc, Se3DAlloc.TransientModelAlloc);
+    public static AssetProperties[] assetProps = new AssetProperties[Se3DAlloc.LevelModelAlloc + Se3DAlloc.TransientModelAlloc];
 
-    public static AssetTable<int> assetMatSlots = new AssetTable<int>(Se3DAlloc.LevelModelAlloc, Se3DAlloc.TransientModelAlloc);
+    public static int[] assetMatSlots = new int[Se3DAlloc.LevelModelAlloc + Se3DAlloc.TransientModelAlloc];
 
     public static int LevelAssetCounter = 0;
     public static int TransientAssetCounter = 0;
 
-    public static void AddLevelAsset(string assetName, Raylib_cs.Model handle, int indexToAdd, int[] chosenMats)
+    public static void AddAsset(string assetName, Raylib_cs.Model handle, int indexToAdd, int[] chosenMats, bool isLevel)
     {
 
         assetNameSlotsTemp.Add(assetName, indexToAdd);
 
         
-        handles.Level[indexToAdd] = handle;
+        handles[indexToAdd] = handle;
 
-        assetNames.Level[indexToAdd] = assetName;
+        assetNames[indexToAdd] = assetName;
 
         //assetMatSlots.Level[indexToAdd] = chosenMats;
-        LevelAssetCounter++;
+        if(isLevel)
+            LevelAssetCounter++;
+        else
+            TransientAssetCounter++;
+        
 
     }
 
-    public static void AddTransientAsset(string assetName, Raylib_cs.Model handle, int indexToAdd)
-    {
-
-        assetNameSlotsTemp.Add(assetName, indexToAdd);
-
-        
-        handles.Transient[indexToAdd] = handle;
-
-        assetNames.Transient[indexToAdd] = assetName;
-        TransientAssetCounter++;
-        
-    }
-
-    
-    public static void AddCustomProps(string mobility, string shapeType, int index, bool isLevel)
+    public static void AddCustomProps(string mobility, string shapeType, int index)
     {
         if (!Enum.TryParse<EntityMobility>(mobility, true, out EntityMobility parsedMob)) // converts the property strings into an enum, ignoring capitalization via the 'true' parameter
         {
@@ -90,17 +80,7 @@ public static class AssetManager
 
         Enum.TryParse<ShapeType>(shapeType, true, out ShapeType parsedShapeType); // converts the property strings into an enum, ignoring capitalization via the 'true' parameter
         
-
-        if(isLevel)
-        {
-            assetProps.Level[index] = new AssetProperties { mobility = parsedMob, shape = parsedShapeType };
-        }
-        else
-        {
-            assetProps.Transient[index] = new AssetProperties { mobility = parsedMob, shape = parsedShapeType };
-        }
-
-
+        assetProps[index] = new AssetProperties { mobility = parsedMob, shape = parsedShapeType };
     }
 
     public static int HashString(ReadOnlySpan<char> str)

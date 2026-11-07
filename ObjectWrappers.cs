@@ -49,10 +49,10 @@ public struct Se3DObject
 
     public unsafe void Unload()
     {
-        Raylib_cs.Model model = AssetManager.handles.Transient[AssetIndex];
+        Raylib_cs.Model model = AssetManager.handles[AssetIndex];
         if (model.Meshes == null) return;
 
-        AssetManager.handles.Transient[AssetIndex] = default;
+        AssetManager.handles[AssetIndex] = default;
 
         for (int i = 0; i < model.MeshCount; i++)
         {
@@ -69,7 +69,7 @@ public struct Se3DObject
     {
         if(isStale()) return;
         if (materialIndex < 0 || materialIndex >= MaterialManager.MaterialAlloc) return;
-        Raylib_cs.Model model = AssetManager.handles.Transient[AssetIndex];
+        Raylib_cs.Model model = AssetManager.handles[AssetIndex];
         if (materialSlot < 0 || materialSlot >= model.MaterialCount) return;
         model.Materials[materialSlot] = MaterialManager._mats[materialIndex];
         //AssetManager.assetMatSlots.Transient[masterInd][materialSlot] = materialIndex;
@@ -126,10 +126,10 @@ public static class Se3DPool
 {
     private static Se3DObject Assign(Vector3 pos, Quaternion rot, Vector3 scale, AssetProperties props, int assetInd)
     {
-        Raylib_cs.Model model = AssetManager.handles.Transient[assetInd];
+        Raylib_cs.Model model = AssetManager.handles[assetInd];
         if (model.MeshCount == 0)
             throw new InvalidOperationException(
-                $"Cannot spawn '{AssetManager.assetNames.Transient[assetInd]}': the asset is unloaded.");
+                $"Cannot spawn '{AssetManager.assetNames[assetInd]}': the asset is unloaded.");
         Matrix4x4 matrix = Conversions.ConvertToMatrix(pos, rot, scale);
         int freeStructSlot;
         if(props.mobility == EntityMobility.Static)
@@ -147,7 +147,7 @@ public static class Se3DPool
     public static Se3DObject Spawn(string assetName, Vector3 pos, Quaternion rot, Vector3 scale, int materialIndex = -1, int materialSlot = 0)
     {
         int assetInd = AssetManager.masterAssetQuery[assetName];
-        AssetProperties props = AssetManager.assetProps.Transient[assetInd];
+        AssetProperties props = AssetManager.assetProps[assetInd];
         Se3DObject spawnObj = Assign(pos, rot, scale, props, assetInd);
         if (materialIndex >= 0) spawnObj.ChangeMaterial(materialIndex, materialSlot);
         return spawnObj;

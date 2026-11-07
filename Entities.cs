@@ -75,9 +75,10 @@ public struct InstancedModelEntity // Covers a POOL of instanced objects rather 
     public int Count { get; set; }
     public int[] shapeInds { get; set; }
     public int AssetIndex;
-    public InstancedModelEntity(Matrix4x4[] transforms, int count)
+    public InstancedModelEntity(int assetInd, Matrix4x4[] transforms, int count)
     {
         transformMatrices = transforms;
         Count = count;
+        AssetIndex = assetInd;
     }
 }

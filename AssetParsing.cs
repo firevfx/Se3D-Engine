@@ -224,18 +224,18 @@ public static class Se3DAssetParser
         }
 
         /// fixed index for level assets here
-        int counterIndex;
+        int fixedStructIndex;
+        int fixedAssetIndex = AssetManager.LevelAssetCounter + AssetManager.TransientAssetCounter;
 
-        //// THIS SETS THE COUNTER INDEX TO the associated counters from asset manager so it can carry across parsing.
-        /// For example, if i need to parse level dynamic/static separately the counter index carries over
+        //// THIS SETS THE STRUCT INDEX TO the associated counters from asset manager so it can carry across parsing and line up.
+        /// For example, ifIi need to parse level dynamic/static separately the counter index carries over
         if(isLevel)
         {
-            
-            counterIndex = AssetManager.LevelAssetCounter;
+            fixedStructIndex = AssetManager.LevelAssetCounter;
         }
         else
         {
-            counterIndex = AssetManager.TransientAssetCounter;
+            fixedStructIndex = AssetManager.TransientAssetCounter;
         }
     
         var groupedMeshes = root.LogicalNodes 
@@ -269,38 +269,24 @@ public static class Se3DAssetParser
             // MODEL ENTITY MANAGER: SETS UP THE LEVEL ASSET.
             if(isLevel)
             {
-                SetupLevelAsset(firstNode.WorldMatrix, mob, counterIndex);
+                SetupLevelAsset(firstNode.WorldMatrix, mob, fixedStructIndex);
             }
-
-           
-            
 
             /// ASSET MANAGER: Adds it whether it is level or transient.
-            if(isLevel)
-            {
-                /// adds the counterIndex as a FIXED index
-                AssetManager.AddLevelAsset(assetName, rayModel, counterIndex, chosenMats); // Adds the LEVEL ASSET to asset manager
 
-                 /// ASSET MANAGER: ADDS OUR CUSTOM PROPERTIES
-                AssetManager.AddCustomProps(mob, collisionShape, counterIndex, isLevel); 
-            }
-            else
-            {
-                AssetManager.AddTransientAsset(assetName, rayModel, counterIndex);
-
-                 /// ASSET MANAGER: ADDS OUR CUSTOM PROPERTIES
-                AssetManager.AddCustomProps(mob, collisionShape, counterIndex, isLevel);         
-            }
+            /// adds the counterAssetIndex as a FIXED index
+            AssetManager.AddAsset(assetName, rayModel, fixedAssetIndex, chosenMats, isLevel); // Adds the LEVEL ASSET to asset manager
+            
+            AssetManager.AddCustomProps(mob, collisionShape, fixedAssetIndex);
 
         
-            counterIndex++; // increment
+            fixedStructIndex++; 
+            fixedAssetIndex++;
         } 
 
 
 
         //// INSTANCED ASSETS
-
-
         foreach(var group in instancedGroups)
         {
             List<Matrix4x4> instanceMatrices = new List<Matrix4x4>();
@@ -332,29 +318,20 @@ public static class Se3DAssetParser
 
             if(isLevel)
             {
-                SetupInstLevelAsset(instanceMatrices.ToArray(), counterIndex);
+                SetupInstLevelAsset(fixedAssetIndex, instanceMatrices.ToArray(), fixedStructIndex);
+                Console.WriteLine($"INSTANCED ASSET SETUP: {assetName}");
             }
 
             /// ASSET MANAGER: Adds it whether it is level or transient.
-            if(isLevel)
-            {
-                /// adds the counterIndex as a FIXED index
-                AssetManager.AddLevelAsset(assetName, rayModel, counterIndex, chosenMats); // Adds the LEVEL ASSET to asset manager
 
-                /// ASSET MANAGER: ADDS OUR CUSTOM PROPERTIES
-                AssetManager.AddCustomProps(mob, collisionShape, counterIndex, isLevel); 
-            }
-            else
-            {
-                AssetManager.AddTransientAsset(assetName, rayModel, counterIndex);
-
-                /// ASSET MANAGER: ADDS OUR CUSTOM PROPERTIES
-                AssetManager.AddCustomProps(mob, collisionShape, counterIndex, isLevel);              
-            }
-
+            /// adds the counterAssetIndex as a FIXED index
+            AssetManager.AddAsset(assetName, rayModel, fixedAssetIndex, chosenMats, isLevel); // Adds the LEVEL ASSET to asset manager
+            
+            AssetManager.AddCustomProps(mob, collisionShape, fixedAssetIndex);
             
 
-            counterIndex++;
+            fixedStructIndex++; 
+            fixedAssetIndex++;
         }
     } 
 
@@ -391,28 +368,10 @@ public static class Se3DAssetParser
         }
     }
 
-    public static void SetupTransientAsset(Matrix4x4 transformMatrix, string mob, int counterIndex, int[] chosenMats)
+
+    public static void SetupInstLevelAsset(int assetInd, Matrix4x4[] matrices, int counterIndex)
     {
-
-        if(mob == "static")
-        {
-            ModelEntityManager.AssignStcTransientModel(transformMatrix, counterIndex);
-        }
-        else
-        {
-            ModelEntityManager.AssignDynTransientModel(transformMatrix, counterIndex);
-        } 
-
-    }
-
-    public static void SetupInstTransientAsset(Matrix4x4[] matrices, int counterIndex, int count)
-    {
-        InstancedEntityManager.AssignTraInstancedModel(matrices, counterIndex, count);
-    }
-
-    public static void SetupInstLevelAsset(Matrix4x4[] matrices, int counterIndex)
-    {
-        InstancedEntityManager.AssignLvlInstancedModel(matrices, counterIndex);
+        InstancedEntityManager.AssignLvlInstancedModel(assetInd, matrices, counterIndex);
     }
 
 

@@ -111,4 +111,70 @@ public static class Se3DPhysicsShapes
         return bodyHandle;
     }
 
+    public static void SetupPhysicsShapes(Se3DPhysicsWorld world)
+    {
+        
+        Se3DPoolComponent<LevelEntity<ModelEntity>> LvlModelEnts = new Se3DPoolComponent<LevelEntity<ModelEntity>>(ModelEntityManager.LevelModels);
+        for(int i = 0; i < LvlModelEnts.Length; i++)
+        {
+            Matrix4x4 m = LvlModelEnts[i].Base.transformMatrix;
+            Matrix4x4.Decompose(m, out Vector3 scale, out Quaternion rot, out Vector3 pos);
+            int assetIdx = LvlModelEnts[i].Base.AssetIndex;
+            AssetManager.EntityMobility mob = AssetManager.assetProps[assetIdx].mobility;
+            AssetManager.ShapeType shapeType = AssetManager.assetProps[assetIdx].shape;
+            ChooseShape(world, mob, shapeType, pos, rot, scale, i, isLevel: true);
+        }
+    }
+
+    public static void ChooseShape(
+        Se3DPhysicsWorld world, /// class so its a reference type already 
+        AssetManager.EntityMobility mob,
+        AssetManager.ShapeType shapeType, 
+        Vector3 pos, 
+        Quaternion rot, 
+        Vector3 scale, 
+        int i, 
+        bool isLevel)
+    {
+        ShapeSet set;
+        if(isLevel)
+        {
+            set = world.shapeManager.LevelPhysicsShapes;
+        }
+        else
+        {
+            set = world.shapeManager.TransientPhysicsShapes;
+        }
+
+        switch (mob, shapeType) 
+        {
+            case (AssetManager.EntityMobility.Static, AssetManager.ShapeType.Box): 
+                set.StoreStaticHandle(
+                    i,
+                    CreateStaticBox(world.sim, pos, rot, scale)
+                );
+                break;
+
+            case (AssetManager.EntityMobility.Dynamic, AssetManager.ShapeType.Box):
+                set.StoreDynamicHandle(
+                    i,
+                    CreateDynamicBox(world.sim, pos, rot, scale)
+                );
+                break;
+            case (AssetManager.EntityMobility.Static, AssetManager.ShapeType.Sphere): 
+                set.StoreStaticHandle(
+                    i,
+                    CreateStaticSphere(world.sim, pos, rot, scale.X)
+                );
+                break;
+            case (AssetManager.EntityMobility.Dynamic, AssetManager.ShapeType.Sphere):
+                set.StoreDynamicHandle(
+                    i,
+                    CreateDynamicSphere(world.sim, pos, rot, scale.X)
+                );
+                break;
+        }
+
+    }
+
 }

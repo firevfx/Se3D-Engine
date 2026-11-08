@@ -3,7 +3,7 @@ using BepuPhysics;
 
 public struct ModelEntity
 {
-    public Matrix4x4 transformMatrix { get; set; }
+    public Matrix4x4 transformMatrix;
     public int[] matSlots { get; set; } = null!;
     public int shapeInd { get; set; }
     public int AssetIndex;
@@ -11,6 +11,16 @@ public struct ModelEntity
     {
         transformMatrix = tMatrix;
         AssetIndex = assetInd;
+    }
+
+    public void UpdateMatrix(Matrix4x4 m)
+    {
+        transformMatrix = m;
+    }
+
+    public void UpdateMatrixPos(Vector3 pos)
+    {
+        transformMatrix.Translation = pos;
     }
 
 }
@@ -45,7 +55,7 @@ public readonly record struct MaterialEntity
 
 public struct LevelEntity<T> where T : struct
 {
-    public T Base { get; set; }
+    public T Base;
     public int fixedIndex;
     public LevelEntity(T baseEnt, int fixedInd)
     {
@@ -57,7 +67,7 @@ public struct LevelEntity<T> where T : struct
 
 public struct TransientEntity<T> where T : struct
 {
-    public T Base { get; set; }
+    public T Base;
     public int GenerationCounter; // To fight against stale references
     public int structInd;
     public TransientEntity(T baseEnt, int structIndex)

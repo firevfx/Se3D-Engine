@@ -102,7 +102,7 @@ public class Se3DPhysicsWorld
             var tempModelEntity = lvlModels[owner].Base;
             Vector3 scale = Conversions.GetMatrixScale(tempModelEntity.transformMatrix);
             Matrix4x4 m = Conversions.ConvertToMatrix(position, orientation, scale);
-            ModelEntityManager.SetLevelMatrix(owner, m);
+            tempModelEntity.UpdateMatrix(m);
         }
 
         for(int i = 0; i < traDynHandles.Length; i++)
@@ -115,7 +115,7 @@ public class Se3DPhysicsWorld
             var tempModelEntity = traModels[owner].Base;
             Vector3 scale = Conversions.GetMatrixScale(tempModelEntity.transformMatrix);
             Matrix4x4 m = Conversions.ConvertToMatrix(position, orientation, scale);
-            ModelEntityManager.SetLevelMatrix(owner, m);
+            tempModelEntity.UpdateMatrix(m);
         }
     }
 

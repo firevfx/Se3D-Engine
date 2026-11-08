@@ -49,6 +49,8 @@ public static class AssetManager
 
     public static int[] assetMatSlots = new int[Se3DAlloc.LevelModelAlloc + Se3DAlloc.TransientModelAlloc];
 
+    public static int[] Generations = new int[Se3DAlloc.LevelModelAlloc + Se3DAlloc.TransientModelAlloc];
+
     public static int LevelAssetCounter = 0;
     public static int TransientAssetCounter = 0;
 

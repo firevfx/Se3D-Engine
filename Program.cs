@@ -30,10 +30,12 @@ class se3dEngine
        Raylib.SetTargetFPS(144);
 
        // creates the third person camera
-       Vector3 cameraPos = new Vector3(-61.0f, 6.6f, -24.5f);
-       Vector3 cameraRot = new Vector3(88.6f, 243.7f, 0.0f);
+       Vector3 cameraPos = new Vector3(-13.4f, 2.1f, -8.3f);
+       Vector3 cameraRot = new Vector3(79.6f, 269.7f, 0.0f);
        float fov = 27.0f;
-       Se3DCamera.CreateThirdPersonCamera(cameraPos, cameraRot, fov);
+
+       /// sets up camera
+       Se3DCamera.SetupCamera(cameraPos, cameraRot, fov);
 
        /// creating physics here for now
        Vector3 gravity = new Vector3(0.0f, -9.81f, 0.0f);
@@ -80,7 +82,7 @@ class se3dEngine
        AssetManager.SecureAssetLookup(); /// Secure asset lookup to frozen dictionary
 
        /// For now, here, it sets up the phyiscs shapes but this will be put elsewhere or change later
-       SetupPhysicsShapes(physicsWorld); 
+       Se3DPhysicsShapes.SetupPhysicsShapes(physicsWorld); 
        
        // Loads the Se3D game logic scripts
        Se3DScriptManager.LoadScripts();
@@ -100,7 +102,7 @@ class se3dEngine
             
                 //Raylib.DrawGrid(20, 1.0f);
 
-                Raylib.UpdateCamera(ref Se3DCamera.TPCam.camera, CameraMode.Free);
+                //Raylib.UpdateCamera(ref Se3DCamera.TPCam, CameraMode.Custom);
 
                 /// LATER call step here, and ALWAYS BEFORE IT UPDATES THE SCRIPTS TO AVOID INTERFERENCE
                 /// Handles syncing the asset transforms to the physics already
@@ -132,74 +134,6 @@ class se3dEngine
 
     }
 
-
-    
-
-    public static void SetupPhysicsShapes(Se3DPhysicsWorld world)
-    {
-        
-        Se3DPoolComponent<LevelEntity<ModelEntity>> LvlModelEnts = new Se3DPoolComponent<LevelEntity<ModelEntity>>(ModelEntityManager.LevelModels);
-        for(int i = 0; i < LvlModelEnts.Length; i++)
-        {
-            Matrix4x4 m = LvlModelEnts[i].Base.transformMatrix;
-            Matrix4x4.Decompose(m, out Vector3 scale, out Quaternion rot, out Vector3 pos);
-            int assetIdx = LvlModelEnts[i].Base.AssetIndex;
-            AssetManager.EntityMobility mob = AssetManager.assetProps[assetIdx].mobility;
-            AssetManager.ShapeType shapeType = AssetManager.assetProps[assetIdx].shape;
-            ChooseShape(world, mob, shapeType, pos, rot, scale, i, isLevel: true);
-        }
-    }
-
-    public static void ChooseShape(
-        Se3DPhysicsWorld world, /// class so its a reference type already 
-        AssetManager.EntityMobility mob,
-        AssetManager.ShapeType shapeType, 
-        Vector3 pos, 
-        Quaternion rot, 
-        Vector3 scale, 
-        int i, 
-        bool isLevel)
-    {
-        ShapeSet set;
-        if(isLevel)
-        {
-            set = world.shapeManager.LevelPhysicsShapes;
-        }
-        else
-        {
-            set = world.shapeManager.TransientPhysicsShapes;
-        }
-
-        switch (mob, shapeType) 
-        {
-            case (AssetManager.EntityMobility.Static, AssetManager.ShapeType.Box): 
-                set.StoreStaticHandle(
-                    i,
-                    Se3DPhysicsShapes.CreateStaticBox(world.sim, pos, rot, scale)
-                );
-                break;
-
-            case (AssetManager.EntityMobility.Dynamic, AssetManager.ShapeType.Box):
-                set.StoreDynamicHandle(
-                    i,
-                    Se3DPhysicsShapes.CreateDynamicBox(world.sim, pos, rot, scale)
-                );
-                break;
-            case (AssetManager.EntityMobility.Static, AssetManager.ShapeType.Sphere): 
-                set.StoreStaticHandle(
-                    i,
-                    Se3DPhysicsShapes.CreateStaticSphere(world.sim, pos, rot, scale.X)
-                );
-                break;
-            case (AssetManager.EntityMobility.Dynamic, AssetManager.ShapeType.Sphere):
-                set.StoreDynamicHandle(
-                    i,
-                    Se3DPhysicsShapes.CreateDynamicSphere(world.sim, pos, rot, scale.X)
-                );
-                break;
-        }
-
-    }
 
     
 

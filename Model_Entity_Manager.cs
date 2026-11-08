@@ -14,6 +14,10 @@ public static class ModelEntityManager
     public static TransientEntityPool TraStcModelPool = new TransientEntityPool(Se3DAlloc.TransientModelAlloc);
     public static TransientEntityPool TraDynModelPool = new TransientEntityPool(Se3DAlloc.TransientModelAlloc);
 
+    public static ref LevelEntity<ModelEntity> GetLevelEntity(int slot) => ref _levelModels[slot];
+    public static ref TransientEntity<ModelEntity> GetTransientEntity(int slot) => ref _transientModels[slot];
+
+
 
     public static void BumpTransientGeneration(int slot) => _transientModels[slot].GenerationCounter++;
     

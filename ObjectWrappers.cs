@@ -11,6 +11,7 @@ public struct Se3DObject
     public int GenCounter = 0;
     private bool valid;
     public bool spawned;
+    public bool hasCollisionShape;
 
     public bool IsValid => valid;
 
@@ -87,7 +88,10 @@ public struct Se3DObject
 
         set
         {
-                
+            ref var entity = ref ModelEntityManager.GetTransientEntity(structIndex);
+            var m = entity.Base.transformMatrix;
+            m.Translation = value;
+            entity.Base.transformMatrix = m;
         }
         
     }
@@ -99,6 +103,14 @@ public struct Se3DObject
             if(isStale()) return new Quaternion(float.NaN, float.NaN, float.NaN, float.NaN);
             Matrix4x4 matrix = objMatrix;
             return (Matrix4x4.Decompose(matrix, out _, out Quaternion rot, out _)) ? rot : new Quaternion(float.NaN, float.NaN, float.NaN, float.NaN);
+        }
+
+        set
+        {
+            ref var entity = ref ModelEntityManager.GetTransientEntity(structIndex);
+            Matrix4x4.Decompose(entity.Base.transformMatrix, out Vector3 scale, out Quaternion _, out Vector3 pos);
+            Matrix4x4 m = Matrix4x4.CreateScale(scale) * Matrix4x4.CreateFromQuaternion(value) * Matrix4x4.CreateTranslation(pos);
+            entity.Base.transformMatrix = m;
         }
         
     }
@@ -115,6 +127,14 @@ public struct Se3DObject
                 new Vector3(matrix.M21, matrix.M22, matrix.M23).Length(),
                 new Vector3(matrix.M31, matrix.M32, matrix.M33).Length()
             );
+        }
+
+        set
+        {
+            ref var entity = ref ModelEntityManager.GetTransientEntity(structIndex);
+            Matrix4x4.Decompose(entity.Base.transformMatrix, out Vector3 _, out Quaternion rot, out Vector3 pos);
+            Matrix4x4 m = Matrix4x4.CreateScale(value) * Matrix4x4.CreateFromQuaternion(rot) * Matrix4x4.CreateTranslation(pos);
+            entity.Base.transformMatrix = m;
         }
         
     }

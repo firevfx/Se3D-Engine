@@ -4,9 +4,10 @@ using Raylib_cs;
 public class ThirdPersonCamera
 {
     public Camera3D camera;
-    public Vector3 currentPos => camera.Position;
-    public Vector3 currentLookAt => camera.Target;
-
+    const float sensitivity = 0.01f;
+    public float pitch;
+    public float yaw;
+    public Vector3 flattenedForward;
 
     public ThirdPersonCamera(Vector3 pos, Vector3 rot, float fovY)
     {
@@ -46,9 +47,18 @@ public class ThirdPersonCamera
         return target;
     }
 
-    public void Update(float dt, Vector3 playerPos)
+    public void Update(Se3DObject target)
     {
-        camera.Target = playerPos;
-
+        Vector2 delta = Raylib.GetMouseDelta();
+        yaw -= delta.X * sensitivity;
+        pitch = Math.Clamp(pitch - delta.Y * sensitivity, -1.4f, 0.1f);
+        Vector3 forward = new Vector3(
+            -(MathF.Cos(pitch) * MathF.Sin(yaw)),
+            MathF.Sin(pitch),
+            -(MathF.Cos(pitch) * MathF.Cos(yaw))
+        );
+        flattenedForward = Vector3.Normalize(new Vector3(forward.X, 0.0f, forward.Z));
+        camera.Target = target.Position + new Vector3(0, 1f, 0);
+        camera.Position = camera.Target - forward * 10f;
     }
 }

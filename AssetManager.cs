@@ -11,30 +11,13 @@ using BepuUtilities.Collections;
 using BepuUtilities;
 using BepuUtilities.Memory;
 
+using Se3D.AssetProperties;
+
 
 public static class AssetManager
 {
 
-    public struct AssetProperties
-    {
-        public EntityMobility mobility { get; init; }
-        public ShapeType shape { get; init; }
-    }
-
-    public enum EntityMobility
-    {
-        Static,
-        Dynamic
-    }
-
-    public enum ShapeType
-    {
-        None,
-        Box,
-        Plane,
-        Sphere,
-        Capsule
-    }
+   
     
     private static FrozenDictionary<string, int> masterAssetNameSlots = null!;
     public static IReadOnlyDictionary<string, int> masterAssetQuery => masterAssetNameSlots;
@@ -73,16 +56,9 @@ public static class AssetManager
 
     }
 
-    public static void AddCustomProps(string mobility, string shapeType, int index)
+    public static void AddCustomProps(AssetProperties props, int index)
     {
-        if (!Enum.TryParse<EntityMobility>(mobility, true, out EntityMobility parsedMob)) // converts the property strings into an enum, ignoring capitalization via the 'true' parameter
-        {
-            throw new Exception($"Invalid mobility type");
-        }
-
-        Enum.TryParse<ShapeType>(shapeType, true, out ShapeType parsedShapeType); // converts the property strings into an enum, ignoring capitalization via the 'true' parameter
-        
-        assetProps[index] = new AssetProperties { mobility = parsedMob, shape = parsedShapeType };
+        assetProps[index] = props;
     }
 
     public static int HashString(ReadOnlySpan<char> str)

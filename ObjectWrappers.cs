@@ -3,6 +3,8 @@ using System;
 using static AssetManager;
 using Raylib_cs;
 
+using Se3D.AssetProperties;
+
 public struct Se3DObject
 {
     public int structIndex; /// the struct index

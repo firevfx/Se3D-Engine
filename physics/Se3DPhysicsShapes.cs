@@ -9,6 +9,8 @@ using System;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 
+using Se3D.AssetProperties;
+
 public static class Se3DPhysicsShapes
 {
     public static StaticHandle CreateStaticPlane(Simulation sim, Vector3 pos, Quaternion rot, Vector3 size)
@@ -115,21 +117,40 @@ public static class Se3DPhysicsShapes
     {
         
         Se3DPoolComponent<LevelEntity<ModelEntity>> LvlModelEnts = new Se3DPoolComponent<LevelEntity<ModelEntity>>(ModelEntityManager.LevelModels);
+        Se3DPoolComponent<TransientEntity<ModelEntity>> TraModelEnts = new Se3DPoolComponent<TransientEntity<ModelEntity>>(ModelEntityManager.TransientModels);
         for(int i = 0; i < LvlModelEnts.Length; i++)
         {
             Matrix4x4 m = LvlModelEnts[i].Base.transformMatrix;
             Matrix4x4.Decompose(m, out Vector3 scale, out Quaternion rot, out Vector3 pos);
             int assetIdx = LvlModelEnts[i].Base.AssetIndex;
-            AssetManager.EntityMobility mob = AssetManager.assetProps[assetIdx].mobility;
-            AssetManager.ShapeType shapeType = AssetManager.assetProps[assetIdx].shape;
-            ChooseShape(world, mob, shapeType, pos, rot, scale, i, isLevel: true);
+            BodyType bodyType = AssetManager.assetProps[assetIdx].type;
+            ShapeType shapeType = AssetManager.assetProps[assetIdx].shape;
+            if(bodyType == BodyType.Kinematic)
+            {
+                Console.WriteLine($"Kinematic SHAPE FOUND. Name: {AssetManager.assetNames[assetIdx]}, Shape Type: {shapeType}");
+            }
+            ChooseShape(world, bodyType, shapeType, pos, rot, scale, i, isLevel: true);
+        }
+
+        for(int i = 0; i < TraModelEnts.Length; i++)
+        {
+            Matrix4x4 m = TraModelEnts[i].Base.transformMatrix;
+            Matrix4x4.Decompose(m, out Vector3 scale, out Quaternion rot, out Vector3 pos);
+            int assetIdx = TraModelEnts[i].Base.AssetIndex;
+            BodyType bodyType = AssetManager.assetProps[assetIdx].type;
+            ShapeType shapeType = AssetManager.assetProps[assetIdx].shape;
+            if(bodyType == BodyType.Kinematic)
+            {
+                Console.WriteLine($"Kinematic SHAPE FOUND. Name: {AssetManager.assetNames[assetIdx]}, Shape Type: {shapeType}");
+            }
+            ChooseShape(world, bodyType, shapeType, pos, rot, scale, i, isLevel: true);
         }
     }
 
     public static void ChooseShape(
         Se3DPhysicsWorld world, /// class so its a reference type already 
-        AssetManager.EntityMobility mob,
-        AssetManager.ShapeType shapeType, 
+        BodyType bodyType,
+        ShapeType shapeType, 
         Vector3 pos, 
         Quaternion rot, 
         Vector3 scale, 
@@ -146,31 +167,45 @@ public static class Se3DPhysicsShapes
             set = world.shapeManager.TransientPhysicsShapes;
         }
 
-        switch (mob, shapeType) 
+        switch (bodyType, shapeType) 
         {
-            case (AssetManager.EntityMobility.Static, AssetManager.ShapeType.Box): 
+            case (BodyType.Static, ShapeType.Box): 
                 set.StoreStaticHandle(
                     i,
                     CreateStaticBox(world.sim, pos, rot, scale)
                 );
                 break;
 
-            case (AssetManager.EntityMobility.Dynamic, AssetManager.ShapeType.Box):
+            case (BodyType.Dynamic, ShapeType.Box):
                 set.StoreDynamicHandle(
                     i,
                     CreateDynamicBox(world.sim, pos, rot, scale)
                 );
                 break;
-            case (AssetManager.EntityMobility.Static, AssetManager.ShapeType.Sphere): 
+            
+            case (BodyType.Kinematic, ShapeType.Box):
+                set.StoreDynamicHandle(
+                    i,
+                    CreateKinematicBox(world.sim, scale, pos)
+                );
+                break;
+            case (BodyType.Static, ShapeType.Sphere): 
                 set.StoreStaticHandle(
                     i,
                     CreateStaticSphere(world.sim, pos, rot, scale.X)
                 );
                 break;
-            case (AssetManager.EntityMobility.Dynamic, AssetManager.ShapeType.Sphere):
+            case (BodyType.Dynamic, ShapeType.Sphere):
                 set.StoreDynamicHandle(
                     i,
                     CreateDynamicSphere(world.sim, pos, rot, scale.X)
+                );
+                break;
+            
+            case (BodyType.Kinematic, ShapeType.Sphere):
+                set.StoreDynamicHandle(
+                    i,
+                    CreateKinematicSphere(world.sim, pos, rot, scale.X)
                 );
                 break;
         }

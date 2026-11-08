@@ -6,11 +6,12 @@ using System.Text.Json;
 using System.Linq;
 using System.Runtime.InteropServices;
 
+using Se3D.AssetProperties;
 
 public static class Se3DAssetParser
 { 
     
-    public static unsafe (Raylib_cs.Model, int[]) ParseModel(SharpGLTF.Schema2.Mesh glbMesh, string mobility)
+    public static unsafe (Raylib_cs.Model, int[]) ParseModel(SharpGLTF.Schema2.Mesh glbMesh, EntityMobility mobility)
     {
         List<Raylib_cs.Mesh> meshes = new List<Raylib_cs.Mesh>();
         List<int> materialsIndDistinct = new List<int>();
@@ -104,7 +105,7 @@ public static class Se3DAssetParser
                 if (uv1Array != null) mesh.TexCoords2 = pUV1;
 
                  // uploads mesh to VRAM 
-                if(mobility == "static")
+                if(mobility == EntityMobility.Static)
                 {
                     Raylib.UploadMesh(ref mesh, false);
                 }
@@ -251,25 +252,22 @@ public static class Se3DAssetParser
 
             if (firstNode.Mesh == null) continue;
             string assetName = firstNode.Name ?? "UnknownAsset";
-            string mob = "";
-            string collisionShape = "";
+            
+            AssetProperties props = default;
 
             if (firstNode.Mesh.Extras != null)
             {
-                // SharpGLTF manages extras via a LogicalNode's Extras property which behaves as a JsonNode framework object
-                mob = ParseCustomProperty(firstNode, "mobility");
-                collisionShape = ParseCustomProperty(firstNode, "collision");
-                Console.WriteLine($"Node: {firstNode.Name}, Collision: {collisionShape}");
+                props = ParseProperties(firstNode);
             }
 
             /// PARSES IT
-            (Raylib_cs.Model rayModel, int[] chosenMats) = ParseModel(firstNode.Mesh, mob);  
+            (Raylib_cs.Model rayModel, int[] chosenMats) = ParseModel(firstNode.Mesh, props.mobility);  
 
             
             // MODEL ENTITY MANAGER: SETS UP THE LEVEL ASSET.
             if(isLevel)
             {
-                SetupLevelAsset(firstNode.WorldMatrix, mob, fixedStructIndex);
+                SetupLevelAsset(firstNode.WorldMatrix, props.mobility, fixedStructIndex);
             }
 
             /// ASSET MANAGER: Adds it whether it is level or transient.
@@ -277,7 +275,7 @@ public static class Se3DAssetParser
             /// adds the counterAssetIndex as a FIXED index
             AssetManager.AddAsset(assetName, rayModel, fixedAssetIndex, chosenMats, isLevel); // Adds the LEVEL ASSET to asset manager
             
-            AssetManager.AddCustomProps(mob, collisionShape, fixedAssetIndex);
+            AssetManager.AddCustomProps(props, fixedAssetIndex);
 
         
             fixedStructIndex++; 
@@ -296,17 +294,16 @@ public static class Se3DAssetParser
             Node firstNode = group.First();
             if (firstNode.Mesh == null) continue;
             string assetName = firstNode.Name ?? "UnknownAsset";
-            string mob = "";
-            string collisionShape = "";
+            
+            AssetProperties props = default;
 
             if (firstNode.Mesh.Extras != null)
             {
-                mob = ParseCustomProperty(firstNode, "mobility");
-                collisionShape = ParseCustomProperty(firstNode, "collision");
+                props = ParseProperties(firstNode);
             }
 
             /// PARSES IT
-            (Raylib_cs.Model rayModel, int[] chosenMats) = ParseModel(firstNode.Mesh, mob);  
+            (Raylib_cs.Model rayModel, int[] chosenMats) = ParseModel(firstNode.Mesh, props.mobility);  
 
 
             /// grabs each node's matrices, TRANSPOSES THEM HERE, and adds them to the temporary list
@@ -327,7 +324,7 @@ public static class Se3DAssetParser
             /// adds the counterAssetIndex as a FIXED index
             AssetManager.AddAsset(assetName, rayModel, fixedAssetIndex, chosenMats, isLevel); // Adds the LEVEL ASSET to asset manager
             
-            AssetManager.AddCustomProps(mob, collisionShape, fixedAssetIndex);
+            AssetManager.AddCustomProps(props, fixedAssetIndex);
             
 
             fixedStructIndex++; 
@@ -351,14 +348,32 @@ public static class Se3DAssetParser
         return parsedProp;
     }
 
+    public static AssetProperties ParseProperties(Node node)
+    {
+        string mobility = ParseCustomProperty(node, "mobility");
+        string shapeType = ParseCustomProperty(node, "collision");
+        string bodyType = ParseCustomProperty(node, "type");
+
+        // converts the property strings into an enum, ignoring capitalization via the 'true' parameter
+        if (!Enum.TryParse<EntityMobility>(mobility, true, out EntityMobility parsedMob)) 
+        {
+            throw new Exception($"Invalid mobility type");
+        }
+        Enum.TryParse<ShapeType>(shapeType, true, out ShapeType parsedShapeType);
+        Enum.TryParse<BodyType>(bodyType, true, out BodyType parsedType);
+
+        return new AssetProperties { mobility = parsedMob, shape = parsedShapeType, type = parsedType };
+
+    }
+
 
           
 
 
-    public static void SetupLevelAsset(Matrix4x4 transformMatrix, string mob, int counterIndex)
+    public static void SetupLevelAsset(Matrix4x4 transformMatrix, EntityMobility mob, int counterIndex)
     {
         
-        if(mob == "static")
+        if(mob == EntityMobility.Static)
         {
             ModelEntityManager.AssignStcLevelModel(transformMatrix, counterIndex);
         }

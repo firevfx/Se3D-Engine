@@ -21,6 +21,7 @@ class se3dEngine
        const string staticLevelAssets = "D:/Se3D/mainGLTFs/level_static.glb"; // static level assets
        const string dynamicLevelAssets = "D:/Se3D/mainGLTFs/level_dynamic.glb"; // dynamic level assets
        const string staticTransientAssets = "D:/Se3D/mainGLTFs/transient_static.glb"; // static transient assets
+       const string dynamicTransientAssets = "D:/Se3D/mainGLTFs/transient_dynamic.glb"; // dynamic transient assets
        
        /// 4x multisampling on geometry to remove some of the jagged lines, is a bit GPU-costly though
        Raylib.SetConfigFlags(ConfigFlags.Msaa4xHint); 
@@ -51,12 +52,13 @@ class se3dEngine
 
        try
        {
-           /// parses the static LEVEL assets glb
+           /// parses the LEVEL assets glbs
            Se3DAssetParser.ParseGLB(staticLevelAssets, isLevel: true);
            Se3DAssetParser.ParseGLB(dynamicLevelAssets, isLevel: true);
 
-           /// parses the static TRANSIENT assets glb
+           /// parses the TRANSIENT assets glbs
            Se3DAssetParser.ParseGLB(staticTransientAssets, isLevel: false);
+           Se3DAssetParser.ParseGLB(dynamicTransientAssets, isLevel: false);
        }
        catch (InvalidOperationException e)
        {
@@ -80,15 +82,15 @@ class se3dEngine
        MaterialManager.ApplyInstanceShader();
 
        AssetManager.SecureAssetLookup(); /// Secure asset lookup to frozen dictionary
-
-       /// For now, here, it sets up the phyiscs shapes but this will be put elsewhere or change later
-       Se3DPhysicsShapes.SetupPhysicsShapes(physicsWorld); 
        
        // Loads the Se3D game logic scripts
        Se3DScriptManager.LoadScripts();
 
        // runs the void Start functions in the Se3D game logic scripts
        Se3DScriptManager.StartScripts();
+
+       /// For now, here, it sets up the physics shapes but this will be put elsewhere or change later
+       Se3DPhysicsShapes.SetupPhysicsShapes(physicsWorld); 
 
        Console.WriteLine($"Dynamic FREE Pool: {string.Join(", ", ModelEntityManager.TraDynModelPool.DynFreeIndices)}");
        

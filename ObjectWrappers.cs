@@ -90,6 +90,7 @@ public struct Se3DObject
 
         set
         {
+            if (isStale()) return;
             ref var entity = ref ModelEntityManager.GetTransientEntity(structIndex);
             var m = entity.Base.transformMatrix;
             m.Translation = value;
@@ -109,6 +110,7 @@ public struct Se3DObject
 
         set
         {
+            if (isStale()) return;
             ref var entity = ref ModelEntityManager.GetTransientEntity(structIndex);
             Matrix4x4.Decompose(entity.Base.transformMatrix, out Vector3 scale, out Quaternion _, out Vector3 pos);
             Matrix4x4 m = Matrix4x4.CreateScale(scale) * Matrix4x4.CreateFromQuaternion(value) * Matrix4x4.CreateTranslation(pos);
@@ -133,6 +135,7 @@ public struct Se3DObject
 
         set
         {
+            if (isStale()) return;
             ref var entity = ref ModelEntityManager.GetTransientEntity(structIndex);
             Matrix4x4.Decompose(entity.Base.transformMatrix, out Vector3 _, out Quaternion rot, out Vector3 pos);
             Matrix4x4 m = Matrix4x4.CreateScale(value) * Matrix4x4.CreateFromQuaternion(rot) * Matrix4x4.CreateTranslation(pos);

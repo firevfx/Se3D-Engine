@@ -10,11 +10,13 @@ public struct DynamicPhysicsHandle
 {
     public BodyHandle Handle;
     public int Owner;
+    public Kind kind;
 
-    public DynamicPhysicsHandle(int owner, BodyHandle handle)
+    public DynamicPhysicsHandle(int owner, BodyHandle handle, Kind _kind)
     {
         Owner = owner;
         Handle = handle;
+        kind = _kind;
     }
 }
 
@@ -22,12 +24,20 @@ public struct StaticPhysicsHandle
 {
     public StaticHandle Handle;
     public int Owner;
+    public Kind kind;
 
-    public StaticPhysicsHandle(int owner, StaticHandle handle)
+    public StaticPhysicsHandle(int owner, StaticHandle handle, Kind _kind)
     {
         Owner = owner;
         Handle = handle;
+        kind = _kind;
     }
+}
+
+public enum Kind
+{
+    Level,
+    Transient
 }
 
 public class ShapeSet

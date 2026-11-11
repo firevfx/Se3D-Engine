@@ -332,27 +332,27 @@ public static class Se3DAssetParser
         }
     } 
 
-    public static string ParseCustomProperty(Node node, string property)
+    public static string ParseCustomProperty(string json, Node node, string property)
     {
         // SharpGLTF manages extras via a LogicalNode's Extras property which behaves as a JsonNode framework object
-        string jsonString = node.Mesh.Extras.ToString();
         string parsedProp = "none";
-        using (JsonDocument doc = JsonDocument.Parse(jsonString))
+        using (JsonDocument doc = JsonDocument.Parse(json))
         {
             if (doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty(property, out JsonElement prop))
             {
                 parsedProp = prop.GetString() ?? "";
             }
         }
-
         return parsedProp;
     }
 
     public static AssetProperties ParseProperties(Node node)
     {
-        string mobility = ParseCustomProperty(node, "mobility");
-        string shapeType = ParseCustomProperty(node, "collision");
-        string bodyType = ParseCustomProperty(node, "type");
+        string jsonString = node.Mesh.Extras.ToString();
+        
+        string mobility = ParseCustomProperty(jsonString, node, "mobility");
+        string shapeType = ParseCustomProperty(jsonString, node, "collision");
+        string bodyType = ParseCustomProperty(jsonString, node, "type");
 
         // converts the property strings into an enum, ignoring capitalization via the 'true' parameter
         if (!Enum.TryParse<EntityMobility>(mobility, true, out EntityMobility parsedMob)) 

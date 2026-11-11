@@ -5,24 +5,16 @@ public struct ModelEntity
 {
     public Matrix4x4 transformMatrix;
     public int[] matSlots { get; set; } = null!;
-    public int shapeInd { get; set; }
+    public int shapeIndex { get; set; }
     public int AssetIndex;
-    public ModelEntity(Matrix4x4 tMatrix, int assetInd)
+    public ModelEntity(Matrix4x4 tMatrix, int assetInd, int shapeInd)
     {
         transformMatrix = tMatrix;
         AssetIndex = assetInd;
-    }
+        shapeIndex = shapeInd;
 
-    public void UpdateMatrix(Matrix4x4 m)
-    {
-        transformMatrix = m;
     }
-
-    public void UpdateMatrixPos(Vector3 pos)
-    {
-        transformMatrix.Translation = pos;
-    }
-
+    
 }
 
 

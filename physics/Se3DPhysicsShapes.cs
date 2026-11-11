@@ -125,9 +125,14 @@ public static class Se3DPhysicsShapes
             int assetIdx = LvlModelEnts[i].Base.AssetIndex;
             BodyType bodyType = AssetManager.assetProps[assetIdx].type;
             ShapeType shapeType = AssetManager.assetProps[assetIdx].shape;
-            if(bodyType == BodyType.Kinematic)
+            if(bodyType == BodyType.Dynamic)
             {
-                Console.WriteLine($"Kinematic SHAPE FOUND. Name: {AssetManager.assetNames[assetIdx]}, Shape Type: {shapeType}");
+                Console.WriteLine($"Dynamic Body SHAPE FOUND. Name: {AssetManager.assetNames[assetIdx]}, Shape Type: {shapeType}");
+            }
+
+            if(bodyType == BodyType.Static && shapeType == ShapeType.Box)
+            {
+                Console.WriteLine($"STATIC Body BOX SHAPE FOUND. Name: {AssetManager.assetNames[assetIdx]}, Shape Type: {shapeType}");
             }
             ChooseShape(world, bodyType, shapeType, pos, rot, scale, i, isLevel: true);
         }
@@ -139,16 +144,16 @@ public static class Se3DPhysicsShapes
             int assetIdx = TraModelEnts[i].Base.AssetIndex;
             BodyType bodyType = AssetManager.assetProps[assetIdx].type;
             ShapeType shapeType = AssetManager.assetProps[assetIdx].shape;
-            if(bodyType == BodyType.Kinematic)
+            if(bodyType == BodyType.Dynamic)
             {
-                Console.WriteLine($"Kinematic SHAPE FOUND. Name: {AssetManager.assetNames[assetIdx]}, Shape Type: {shapeType}");
+                Console.WriteLine($"Dynamic Body SHAPE FOUND. Name: {AssetManager.assetNames[assetIdx]}, Shape Type: {shapeType}");
             }
-            ChooseShape(world, bodyType, shapeType, pos, rot, scale, i, isLevel: true);
+            ChooseShape(world, bodyType, shapeType, pos, rot, scale, i, isLevel: false);
         }
     }
 
     public static void ChooseShape(
-        Se3DPhysicsWorld world, /// class so its a reference type already 
+        Se3DPhysicsWorld world,
         BodyType bodyType,
         ShapeType shapeType, 
         Vector3 pos, 
@@ -206,6 +211,13 @@ public static class Se3DPhysicsShapes
                 set.StoreDynamicHandle(
                     i,
                     CreateKinematicSphere(world.sim, pos, rot, scale.X)
+                );
+                break;
+            
+            case (BodyType.Static, ShapeType.Plane):
+                set.StoreStaticHandle(
+                    i,
+                    CreateStaticPlane(world.sim, pos, rot, scale)
                 );
                 break;
         }

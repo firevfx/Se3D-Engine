@@ -94,19 +94,20 @@ public class Se3DPhysicsWorld
         Se3DPoolComponent<DynamicPhysicsHandle> traDynHandles = new Se3DPoolComponent<DynamicPhysicsHandle>(shapeManager.TransientPhysicsShapes.DynamicHandles);
         for(int i = 0; i < lvlDynHandles.Length; i++)
         {
-            int owner = lvlDynHandles[i].Owner;
             BodyHandle handle = lvlDynHandles[i].Handle;
             BodyReference bodyRef = sim.Bodies[handle];
+            if(!bodyRef.Awake) continue;
+            int owner = lvlDynHandles[i].Owner;
             Vector3 position = bodyRef.Pose.Position;
             Quaternion orientation = bodyRef.Pose.Orientation;
             var tempModelEntity = lvlModels[owner].Base;
             Vector3 scale = Conversions.GetMatrixScale(tempModelEntity.transformMatrix);
             Matrix4x4 m = Conversions.ConvertToMatrix(position, orientation, scale);
-            tempModelEntity.UpdateMatrix(m);
+            ModelEntityManager.SetLevelMatrix(owner, m);
         }
 
         for(int i = 0; i < traDynHandles.Length; i++)
-        {
+        {            
             int owner = traDynHandles[i].Owner;
             BodyHandle handle = traDynHandles[i].Handle;
             BodyReference bodyRef = sim.Bodies[handle];
@@ -115,7 +116,7 @@ public class Se3DPhysicsWorld
             var tempModelEntity = traModels[owner].Base;
             Vector3 scale = Conversions.GetMatrixScale(tempModelEntity.transformMatrix);
             Matrix4x4 m = Conversions.ConvertToMatrix(position, orientation, scale);
-            tempModelEntity.UpdateMatrix(m);
+            ModelEntityManager.SetTransientMatrix(owner, m);
         }
     }
 

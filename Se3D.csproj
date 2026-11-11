@@ -14,6 +14,10 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
     <PackageReference Include="Raylib-cs" Version="8.0.0" />
     <PackageReference Include="SharpGLTF.Core" Version="1.0.7" />
+    <PackageReference Include="Silk.NET.Input" Version="2.23.0" />
+    <PackageReference Include="Silk.NET.Maths" Version="2.23.0" />
+    <PackageReference Include="Silk.NET.OpenGL" Version="2.23.0" />
+    <PackageReference Include="Silk.NET.Windowing" Version="2.23.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -21,5 +25,13 @@
     <EmbeddedResource Remove="Se3DScripts\**;scripts\**" />
     <None Remove="Se3DScripts\**;scripts\**" />
   </ItemGroup>
+  
+  <!-- This builds and compiles the Se3DScripts automatically after the native "dotnet run" -->
+
+ <!-- this means to do the steps below AFTER a typical build, which is "dotnet run", which builds the project anyway behind the scenes -->
+  <Target Name="BuildScripts" AfterTargets="Build">
+
+    <Exec Command="dotnet build Se3DScripts --no-dependencies -c $(Configuration)" WorkingDirectory="$(MSBuildProjectDirectory)" />
+  </Target>
 
 </Project>

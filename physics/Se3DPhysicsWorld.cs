@@ -103,7 +103,8 @@ public class Se3DPhysicsWorld
                 ? ref ModelEntityManager.GetTransientEntity(owner).Base
                 : ref ModelEntityManager.GetLevelEntity(owner).Base);
 
-            /// connects the body shape's center into the object's origin via the offset
+            /// Mapping the body shape's center into the object's origin via the offset
+            /// Inverse of the creation step.
             Vector3 finalPos = bodyPos - Vector3.Transform(offset, orientation);
 
             Vector3 scale = Conversions.GetMatrixScale(tempModelEntity.transformMatrix);

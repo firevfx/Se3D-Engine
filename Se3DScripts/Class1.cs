@@ -42,22 +42,12 @@ public class SpawnTest : Se3DScript
         Vector3 right = Vector3.Cross(fwd, Vector3.UnitY);
 
         Vector3 dir = Vector3.Zero;
+
         if(Raylib.IsKeyDown(KeyboardKey.W)) dir += fwd;
-       // {
-            
-           // cube.Rotation = Quaternion.Slerp(cube.Rotation, GetDirectionQuat(fwd), .1f);
-       // }
-        
-        
-        
         if(Raylib.IsKeyDown(KeyboardKey.S)) dir -= fwd;
         if(Raylib.IsKeyDown(KeyboardKey.D)) dir += right;
         if(Raylib.IsKeyDown(KeyboardKey.A)) dir -= right;
-        //{
-            
-            //cube.Rotation = Quaternion.Slerp(cube.Rotation, GetDirectionQuat(right), .1f);
-       // }
-
+        Vector3 velocity = dir == Vector3.Zero ? Vector3.Zero : Vector3.Normalize(dir) * speed;
         if (dir != Vector3.Zero)
             /// update pos
             cube.Position += Vector3.Normalize(dir) * speed * deltaTime;

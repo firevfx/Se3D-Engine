@@ -133,7 +133,6 @@ public static class Se3DAssetParser
             meshes.Add(mesh); // Adds it to the temporary list.
 
             int freeMatSlot = MaterialParsing.ParseAndSetupMaterial(primitive); // PARSES the material for this primitive
-
             Raylib_cs.Material primMat = MaterialManager._mats[0]; // Sets it to the plain white material initially.
 
 
@@ -273,19 +272,21 @@ public static class Se3DAssetParser
             /// PARSES IT
             (Raylib_cs.Model rayModel, int[] chosenMats, Vector3 min, Vector3 max) = ParseModel(firstNode.Mesh, props.mobility);  
 
+            Console.WriteLine($"AssetName: {assetName}, ChosenMats: {string.Join(", ", chosenMats)}");
+
             
             // MODEL ENTITY MANAGER: SETS UP THE LEVEL ASSET.
             if(isLevel)
             {
-                SetupLevelAsset(firstNode.WorldMatrix, props.mobility, fixedStructIndex);
+                SetupLevelAsset(firstNode.WorldMatrix, props.mobility, fixedStructIndex, fixedAssetIndex);
             }
 
             /// ASSET MANAGER: Adds it whether it is level or transient.
 
-            /// adds the counterAssetIndex as a FIXED index
+            /// adds the fixedAssetIndex as a FIXED index
             AssetManager.AddAsset(assetName, rayModel, fixedAssetIndex, chosenMats, isLevel); // Adds the LEVEL ASSET to asset manager
 
-            /// stores its bounds: BaseCenter, and BaseSize
+            /// stores its bounds: BaseCenter, and BaseSize by passing in the max and min
             ModelDataManager.AddBounds(fixedAssetIndex, max, min);
             
             AssetManager.AddCustomProps(props, fixedAssetIndex);
@@ -337,8 +338,8 @@ public static class Se3DAssetParser
             /// adds the counterAssetIndex as a FIXED index
             AssetManager.AddAsset(assetName, rayModel, fixedAssetIndex, chosenMats, isLevel); // Adds the LEVEL ASSET to asset manager
 
-            /// stores its bounds: BaseCenter, and BaseSize
-            ModelDataManager.AddBounds(fixedAssetIndex, min, max);
+            /// stores its bounds: BaseCenter, and BaseSize, by passing in the min and max
+            ModelDataManager.AddBounds(fixedAssetIndex, max, min);
             
             AssetManager.AddCustomProps(props, fixedAssetIndex);
             
@@ -386,16 +387,16 @@ public static class Se3DAssetParser
           
 
 
-    public static void SetupLevelAsset(Matrix4x4 transformMatrix, EntityMobility mob, int counterIndex)
+    public static void SetupLevelAsset(Matrix4x4 transformMatrix, EntityMobility mob, int counterIndex, int assetInd)
     {
         
         if(mob == EntityMobility.Static)
         {
-            ModelEntityManager.AssignStcLevelModel(transformMatrix, counterIndex);
+            ModelEntityManager.AssignStcLevelModel(transformMatrix, counterIndex, assetInd);
         }
         else
         {
-             ModelEntityManager.AssignDynLevelModel(transformMatrix,  counterIndex);
+             ModelEntityManager.AssignDynLevelModel(transformMatrix,  counterIndex, assetInd);
         }
     }
 

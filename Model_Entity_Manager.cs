@@ -25,50 +25,50 @@ public static class ModelEntityManager
     public static void BumpTransientGeneration(int slot) => _transientModels[slot].GenerationCounter++;
     
 
-    public static void AssignStcLevelModel(Matrix4x4 Matrix, int fixedIndex, int shapeInd = -1)
+    public static void AssignStcLevelModel(Matrix4x4 Matrix, int fixedIndex, int assetInd)
     {
 
         LvlStcModelPool.AddActiveSlot(fixedIndex);
-        StoreLevelAsset(Matrix, fixedIndex, shapeInd);
+        StoreLevelAsset(Matrix, fixedIndex, assetInd);
         
     }
 
-    public static void AssignDynLevelModel(Matrix4x4 Matrix, int fixedIndex, int shapeInd = -1)
+    public static void AssignDynLevelModel(Matrix4x4 Matrix, int fixedIndex, int assetInd)
     {
         LvlDynModelPool.AddActiveSlot(fixedIndex);
-        StoreLevelAsset(Matrix, fixedIndex, shapeInd);
+        StoreLevelAsset(Matrix, fixedIndex, assetInd);
         
     }
 
-    public static int AssignStcTransientModel(Matrix4x4 Matrix, int assetInd, int shapeInd = -1)
+    public static int AssignStcTransientModel(Matrix4x4 Matrix, int assetInd)
     {
         int freeSlot = TraStcModelPool.FindFreeSlot();
         TraStcModelPool.RemoveFreeSlot(freeSlot);
         TraStcModelPool.AddActiveSlot(freeSlot);
-        StoreTransientAsset(Matrix, freeSlot, assetInd, shapeInd);
+        StoreTransientAsset(Matrix, freeSlot, assetInd);
         return freeSlot;
     }
 
-    public static int AssignDynTransientModel(Matrix4x4 Matrix, int assetInd, int shapeInd = -1)
+    public static int AssignDynTransientModel(Matrix4x4 Matrix, int assetInd)
     {
         int freeSlot = TraDynModelPool.FindFreeSlot();
         TraDynModelPool.RemoveFreeSlot(freeSlot);
         TraDynModelPool.AddActiveSlot(freeSlot);
-        StoreTransientAsset(Matrix, freeSlot, assetInd, shapeInd);
+        StoreTransientAsset(Matrix, freeSlot, assetInd);
         return freeSlot;
     }
 
 
-    public static void StoreLevelAsset(Matrix4x4 matrix, int fixedMasterIndex, int shapeInd)
+    public static void StoreLevelAsset(Matrix4x4 matrix, int fixedStructIndex, int assetIndex)
     {
-        var modelData = new ModelEntity(matrix, fixedMasterIndex, shapeInd);
-        _levelModels[fixedMasterIndex] = new LevelEntity<ModelEntity>(modelData, fixedMasterIndex);
+        var modelData = new ModelEntity(matrix, assetIndex);
+        _levelModels[fixedStructIndex] = new LevelEntity<ModelEntity>(modelData, fixedStructIndex);
     }
 
-    public static void StoreTransientAsset(Matrix4x4 matrix, int structIndex, int assetIndex, int shapeInd)
+    public static void StoreTransientAsset(Matrix4x4 matrix, int structIndex, int assetIndex)
     {
         int gen = _transientModels[structIndex].GenerationCounter;
-        var modelData = new ModelEntity(matrix, assetIndex, shapeInd);
+        var modelData = new ModelEntity(matrix, assetIndex);
         _transientModels[structIndex] = new TransientEntity<ModelEntity>(modelData, structIndex);
         Console.WriteLine($"StructIndex: {structIndex}, AssetIndex: {assetIndex}");
         _transientModels[structIndex].GenerationCounter = gen;

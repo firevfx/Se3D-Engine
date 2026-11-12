@@ -149,9 +149,14 @@ public static class Se3DPhysicsShapes
             Matrix4x4 m = lvlModelEnt.transformMatrix;
             Matrix4x4.Decompose(m, out Vector3 scale, out Quaternion rot, out Vector3 pos);
             int assetIdx = lvlModelEnt.AssetIndex;
+
+            /// Mapping the mesh's origin into the physics shape's center origin
             Vector3 finalScale = CalculateBEPUScale(assetIdx, scale);
             Vector3 finalPos = CalculateBEPUPosition(assetIdx, pos, scale, rot);
+
+            /// distance between the center origin of the shape and the object's origin;
             Vector3 offset = CalculateBEPUOffset(assetIdx, scale);
+
             BodyType bodyType = AssetManager.assetProps[assetIdx].type;
             ShapeType shapeType = AssetManager.assetProps[assetIdx].shape;
             Kind kind = Kind.Level;

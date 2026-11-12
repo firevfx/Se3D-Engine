@@ -52,13 +52,15 @@ class se3dEngine
 
        try
        {
-           /// parses the LEVEL assets glbs
-           Se3DAssetParser.ParseGLB(staticLevelAssets, isLevel: true);
-           Se3DAssetParser.ParseGLB(dynamicLevelAssets, isLevel: true);
+           
 
            /// parses the TRANSIENT assets glbs
            Se3DAssetParser.ParseGLB(staticTransientAssets, isLevel: false);
            Se3DAssetParser.ParseGLB(dynamicTransientAssets, isLevel: false);
+
+           /// parses the LEVEL assets glbs
+           Se3DAssetParser.ParseGLB(staticLevelAssets, isLevel: true);
+           Se3DAssetParser.ParseGLB(dynamicLevelAssets, isLevel: true);
        }
        catch (InvalidOperationException e)
        {

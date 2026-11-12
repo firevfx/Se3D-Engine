@@ -12,6 +12,12 @@ public static class InstancedEntityManager
     public static LevelEntityPool LvlStcInstModelPool = new LevelEntityPool(Se3DAlloc.LevelModelAlloc);
     public static TransientEntityPool TraStcInstModelPool = new TransientEntityPool(Se3DAlloc.TransientModelAlloc);
 
+    public static ref LevelEntity<InstancedModelEntity> GetInstLevelEntity(int slot) => ref _levelInstModels[slot];
+    public static ref TransientEntity<InstancedModelEntity> GetInstTransientEntity(int slot) => ref _transientInstModels[slot];
+
+    public static ref InstancedModelEntity GetInstLevelModelEntity(int slot) => ref _levelInstModels[slot].Base;
+    public static ref InstancedModelEntity GetInstTransientModelEntity(int slot) => ref _transientInstModels[slot].Base;
+
     public static void AssignLvlInstancedModel(int assetInd, Matrix4x4[] matrices, int structIndex)
     {
         var instData = new InstancedModelEntity(assetInd, matrices, matrices.Length);

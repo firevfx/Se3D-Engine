@@ -11,7 +11,7 @@ public static class Se3DCamera
         TPCam = new ThirdPersonCamera(pos, rot, fovY);
     }
 
-    public static void Update(Se3DObject target)
+    public static void Update(Vector3 target)
     {
         TPCam.Update(target);
     }

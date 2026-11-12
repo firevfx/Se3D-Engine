@@ -10,6 +10,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 
 using Se3D.AssetProperties;
+using Se3D.PhysicsHandles;
 
 public static class Se3DPhysicsShapes
 {
@@ -30,7 +31,7 @@ public static class Se3DPhysicsShapes
     {
         var box = new Box(size.X, size.Y, size.Z);
         TypedIndex boxShapeIndex = sim.Shapes.Add(box);
-        Vector3 newPos = new Vector3(pos.X, pos.Y+(size.Y), pos.Z);
+        Vector3 newPos = new Vector3(pos.X, pos.Y, pos.Z);
         StaticDescription stcBoxDescription = new StaticDescription(  
             new RigidPose(newPos, rot),
             boxShapeIndex
@@ -42,7 +43,7 @@ public static class Se3DPhysicsShapes
 
     public static BodyHandle CreateDynamicBox(Simulation sim, Vector3 pos, Quaternion rot, Vector3 size, float mass = 1.0f)
     {
-        var box = new Box(size.X/2, size.Y/2, size.Z/2);
+        var box = new Box(size.X, size.Y, size.Z);
         var boxInertia = box.ComputeInertia(mass);
         TypedIndex boxShapeIndex = sim.Shapes.Add(box);
         BodyDescription dynBoxDescription = BodyDescription.CreateDynamic(
@@ -56,12 +57,12 @@ public static class Se3DPhysicsShapes
         return bodyHandle;
     }
 
-    public static BodyHandle CreateKinematicBox(Simulation sim, Vector3 size, Vector3 pos)
+    public static BodyHandle CreateKinematicBox(Simulation sim, Vector3 size, Vector3 pos, Quaternion rot)
     {
         var box = new Box(size.X, size.Y, size.Z);
         TypedIndex boxShapeIndex = sim.Shapes.Add(box);
         BodyDescription dynBoxDescription = BodyDescription.CreateKinematic(
-            pos,
+            new RigidPose(pos, rot),
             boxShapeIndex,
             activity: 0.01f
         );
@@ -113,6 +114,30 @@ public static class Se3DPhysicsShapes
         return bodyHandle;
     }
 
+    public static Vector3 CalculateBEPUScale(int assetIdx, Vector3 objScale)
+    {
+        Bounds bounds = ModelDataManager.GetBounds(assetIdx);
+        Vector3 baseSize = bounds.BaseSize;
+        Vector3 absObjScale = new Vector3(MathF.Abs(objScale.X), MathF.Abs(objScale.Y), MathF.Abs(objScale.Z));
+        return baseSize * absObjScale;
+    }
+
+    public static Vector3 CalculateBEPUOffset(int assetIdx, Vector3 objScale)
+    {
+        Bounds bounds = ModelDataManager.GetBounds(assetIdx);
+        Vector3 baseCenter = bounds.BaseCenter;
+        return baseCenter * objScale;
+    }
+
+    public static Vector3 CalculateBEPUPosition(int assetIdx, Vector3 objPosition, Vector3 scale, Quaternion rot)
+    {
+        Bounds bounds = ModelDataManager.GetBounds(assetIdx);
+        Vector3 baseCenter = bounds.BaseCenter;
+
+        /// world-space position
+        return (objPosition + Vector3.Transform(baseCenter * scale, rot));
+    }
+
     public static void SetupPhysicsShapes(Se3DPhysicsWorld world)
     {
         
@@ -120,35 +145,36 @@ public static class Se3DPhysicsShapes
         Se3DPoolComponent<TransientEntity<ModelEntity>> TraModelEnts = new Se3DPoolComponent<TransientEntity<ModelEntity>>(ModelEntityManager.TransientModels);
         for(int i = 0; i < LvlModelEnts.Length; i++)
         {
-            Matrix4x4 m = LvlModelEnts[i].Base.transformMatrix;
+            ref var lvlModelEnt = ref ModelEntityManager.GetLevelModelEntity(i);
+            Matrix4x4 m = lvlModelEnt.transformMatrix;
             Matrix4x4.Decompose(m, out Vector3 scale, out Quaternion rot, out Vector3 pos);
-            int assetIdx = LvlModelEnts[i].Base.AssetIndex;
+            int assetIdx = lvlModelEnt.AssetIndex;
+            Vector3 finalScale = CalculateBEPUScale(assetIdx, scale);
+            Vector3 finalPos = CalculateBEPUPosition(assetIdx, pos, scale, rot);
+            Vector3 offset = CalculateBEPUOffset(assetIdx, scale);
             BodyType bodyType = AssetManager.assetProps[assetIdx].type;
             ShapeType shapeType = AssetManager.assetProps[assetIdx].shape;
-            if(bodyType == BodyType.Dynamic)
-            {
-                Console.WriteLine($"Dynamic Body SHAPE FOUND. Name: {AssetManager.assetNames[assetIdx]}, Shape Type: {shapeType}");
-            }
-
-            if(bodyType == BodyType.Static && shapeType == ShapeType.Box)
-            {
-                Console.WriteLine($"STATIC Body BOX SHAPE FOUND. Name: {AssetManager.assetNames[assetIdx]}, Shape Type: {shapeType}");
-            }
-            ChooseShape(world, bodyType, shapeType, pos, rot, scale, i, isLevel: true);
+            Kind kind = Kind.Level;
+            ChooseShape(world, bodyType, shapeType, finalPos, rot, finalScale, offset, i, kind);
         }
 
         for(int i = 0; i < TraModelEnts.Length; i++)
         {
-            Matrix4x4 m = TraModelEnts[i].Base.transformMatrix;
+            ref var traModelEnt = ref ModelEntityManager.GetTransientModelEntity(i);
+            Matrix4x4 m = traModelEnt.transformMatrix;
             Matrix4x4.Decompose(m, out Vector3 scale, out Quaternion rot, out Vector3 pos);
-            int assetIdx = TraModelEnts[i].Base.AssetIndex;
+            int assetIdx = traModelEnt.AssetIndex;
+            Vector3 finalScale = CalculateBEPUScale(assetIdx, scale);
+            Vector3 finalPos = CalculateBEPUPosition(assetIdx, pos, scale, rot);
+            Vector3 offset = CalculateBEPUOffset(assetIdx, scale);
             BodyType bodyType = AssetManager.assetProps[assetIdx].type;
             ShapeType shapeType = AssetManager.assetProps[assetIdx].shape;
+            Kind kind = Kind.Transient;
             if(bodyType == BodyType.Dynamic)
             {
                 Console.WriteLine($"Dynamic Body SHAPE FOUND. Name: {AssetManager.assetNames[assetIdx]}, Shape Type: {shapeType}");
             }
-            ChooseShape(world, bodyType, shapeType, pos, rot, scale, i, isLevel: false);
+            ChooseShape(world, bodyType, shapeType, finalPos, rot, finalScale, offset, i, kind);
         }
     }
 
@@ -159,65 +185,70 @@ public static class Se3DPhysicsShapes
         Vector3 pos, 
         Quaternion rot, 
         Vector3 scale, 
+        Vector3 offset,
         int i, 
-        bool isLevel)
+        Kind kind)
     {
-        ShapeSet set;
-        if(isLevel)
-        {
-            set = world.shapeManager.LevelPhysicsShapes;
-        }
-        else
-        {
-            set = world.shapeManager.TransientPhysicsShapes;
-        }
+
+        ShapeManager set = world.shapeManager;
 
         switch (bodyType, shapeType) 
         {
             case (BodyType.Static, ShapeType.Box): 
                 set.StoreStaticHandle(
                     i,
-                    CreateStaticBox(world.sim, pos, rot, scale)
+                    CreateStaticBox(world.sim, pos, rot, scale),
+                    kind
                 );
                 break;
 
             case (BodyType.Dynamic, ShapeType.Box):
                 set.StoreDynamicHandle(
                     i,
-                    CreateDynamicBox(world.sim, pos, rot, scale)
+                    CreateDynamicBox(world.sim, pos, rot, scale),
+                    kind,
+                    offset
                 );
                 break;
             
             case (BodyType.Kinematic, ShapeType.Box):
                 set.StoreDynamicHandle(
                     i,
-                    CreateKinematicBox(world.sim, scale, pos)
+                    CreateKinematicBox(world.sim, scale, pos, rot),
+                    kind,
+                    offset
                 );
                 break;
             case (BodyType.Static, ShapeType.Sphere): 
                 set.StoreStaticHandle(
                     i,
-                    CreateStaticSphere(world.sim, pos, rot, scale.X)
+                    CreateStaticSphere(world.sim, pos, rot, scale.X/2),
+                    kind
                 );
                 break;
             case (BodyType.Dynamic, ShapeType.Sphere):
                 set.StoreDynamicHandle(
                     i,
-                    CreateDynamicSphere(world.sim, pos, rot, scale.X)
+                    CreateDynamicSphere(world.sim, pos, rot, scale.X/2),
+                    kind,
+                    offset
                 );
                 break;
             
             case (BodyType.Kinematic, ShapeType.Sphere):
                 set.StoreDynamicHandle(
                     i,
-                    CreateKinematicSphere(world.sim, pos, rot, scale.X)
+                    CreateKinematicSphere(world.sim, pos, rot, scale.X/2),
+                    kind,
+                    offset
                 );
                 break;
             
             case (BodyType.Static, ShapeType.Plane):
                 set.StoreStaticHandle(
                     i,
-                    CreateStaticPlane(world.sim, pos, rot, scale)
+                    CreateStaticPlane(world.sim, pos, rot, scale),
+                    kind
                 );
                 break;
         }

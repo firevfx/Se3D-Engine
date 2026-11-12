@@ -62,7 +62,7 @@ public class SpawnTest : Se3DScript
             /// update pos
             cube.Position += Vector3.Normalize(dir) * speed * deltaTime;
 
-        Se3DCamera.Update(cube);
+        Se3DCamera.Update(cube.Position);
 
 
 

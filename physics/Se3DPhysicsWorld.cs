@@ -9,6 +9,8 @@ using System;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 
+using Se3D.PhysicsHandles;
+
 public class Se3DPhysicsWorld
 {
     public PhysicsSettings settings;
@@ -88,35 +90,25 @@ public class Se3DPhysicsWorld
 
     public void SyncToPhysics()
     {
-        Se3DPoolComponent<LevelEntity<ModelEntity>> lvlModels = new Se3DPoolComponent<LevelEntity<ModelEntity>>(ModelEntityManager.LevelModels); 
-        Se3DPoolComponent<TransientEntity<ModelEntity>> traModels = new Se3DPoolComponent<TransientEntity<ModelEntity>>(ModelEntityManager.TransientModels); 
-        Se3DPoolComponent<DynamicPhysicsHandle> lvlDynHandles = new Se3DPoolComponent<DynamicPhysicsHandle>(shapeManager.LevelPhysicsShapes.DynamicHandles);
-        Se3DPoolComponent<DynamicPhysicsHandle> traDynHandles = new Se3DPoolComponent<DynamicPhysicsHandle>(shapeManager.TransientPhysicsShapes.DynamicHandles);
-        for(int i = 0; i < lvlDynHandles.Length; i++)
+        Se3DPoolComponent<DynamicPhysicsHandle> DynHandles = new Se3DPoolComponent<DynamicPhysicsHandle>(shapeManager.DynamicHandles);
+        for(int i = 0; i < DynHandles.Length; i++)
         {
-            BodyHandle handle = lvlDynHandles[i].Handle;
+            BodyHandle handle = DynHandles[i].Handle;
             BodyReference bodyRef = sim.Bodies[handle];
-            if(!bodyRef.Awake) continue;
-            int owner = lvlDynHandles[i].Owner;
-            Vector3 position = bodyRef.Pose.Position;
+            int owner = DynHandles[i].Owner;
+            Vector3 bodyPos = bodyRef.Pose.Position;
             Quaternion orientation = bodyRef.Pose.Orientation;
-            var tempModelEntity = lvlModels[owner].Base;
-            Vector3 scale = Conversions.GetMatrixScale(tempModelEntity.transformMatrix);
-            Matrix4x4 m = Conversions.ConvertToMatrix(position, orientation, scale);
-            ModelEntityManager.SetLevelMatrix(owner, m);
-        }
+            Vector3 offset = DynHandles[i].Offset;
+            ref var tempModelEntity = ref (DynHandles[i].Kind == Kind.Transient
+                ? ref ModelEntityManager.GetTransientEntity(owner).Base
+                : ref ModelEntityManager.GetLevelEntity(owner).Base);
 
-        for(int i = 0; i < traDynHandles.Length; i++)
-        {            
-            int owner = traDynHandles[i].Owner;
-            BodyHandle handle = traDynHandles[i].Handle;
-            BodyReference bodyRef = sim.Bodies[handle];
-            Vector3 position = bodyRef.Pose.Position;
-            Quaternion orientation = bodyRef.Pose.Orientation;
-            var tempModelEntity = traModels[owner].Base;
+            /// connects the body shape's center into the object's origin via the offset
+            Vector3 finalPos = bodyPos - Vector3.Transform(offset, orientation);
+
             Vector3 scale = Conversions.GetMatrixScale(tempModelEntity.transformMatrix);
-            Matrix4x4 m = Conversions.ConvertToMatrix(position, orientation, scale);
-            ModelEntityManager.SetTransientMatrix(owner, m);
+            Matrix4x4 m = Conversions.ConvertToMatrix(finalPos, orientation, scale);
+            tempModelEntity.transformMatrix = m;
         }
     }
 

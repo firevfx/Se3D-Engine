@@ -11,7 +11,7 @@ using Se3D.AssetProperties;
 public static class Se3DAssetParser
 { 
     
-    public static unsafe (Raylib_cs.Model, int[]) ParseModel(SharpGLTF.Schema2.Mesh glbMesh, EntityMobility mobility)
+    public static unsafe (Raylib_cs.Model, int[], Vector3, Vector3) ParseModel(SharpGLTF.Schema2.Mesh glbMesh, EntityMobility mobility)
     {
         List<Raylib_cs.Mesh> meshes = new List<Raylib_cs.Mesh>();
         List<int> materialsIndDistinct = new List<int>();
@@ -19,6 +19,9 @@ public static class Se3DAssetParser
         List<Raylib_cs.Material> rawMats = new List<Raylib_cs.Material>();
 
         int primCount = glbMesh.Primitives.Count;
+
+        Vector3 totalMin = new Vector3(float.MaxValue);
+        Vector3 totalMax = new Vector3(float.MinValue);
 
         for(int p = 0; p < primCount; p++)
         {
@@ -28,11 +31,19 @@ public static class Se3DAssetParser
             var meshUV0Accessor = primitive.GetVertexAccessor("TEXCOORD_0"); // Texture slot 1, combined texture maps
             var meshUV1Accessor = primitive.GetVertexAccessor("TEXCOORD_1"); // Texture slot 2, lightmaps
 
+        
             if(meshPosAccessor == null || meshIndexAccessor == null) 
                 throw new Exception("Missing crucial index and position buffer data");
 
             IList<Vector3> positions = meshPosAccessor.AsVector3Array();
             var indices = primitive.GetIndices();
+
+            for(int i = 0; i < positions.Count; i++)
+            {
+                /// edits the totalMin and totalMax, ensuring that it will be at its absolute bounds for this mesh even among many primitives
+                totalMin = Vector3.Min(totalMin, positions[i]);
+                totalMax = Vector3.Max(totalMax, positions[i]);
+            }
 
             IList<Vector2> uv0; // was null before but to remove warning
             if (meshUV0Accessor != null) uv0 = meshUV0Accessor.AsVector2Array();
@@ -143,6 +154,7 @@ public static class Se3DAssetParser
             
         }
 
+
         Raylib_cs.Material[] matsArray = rawMats.ToArray();
         Raylib_cs.Mesh[] meshesArray = meshes.ToArray();
 
@@ -155,7 +167,7 @@ public static class Se3DAssetParser
         {
             model = Raylib.LoadModelFromMesh(meshesArray[0]); 
             model.Materials[0] = matsArray[0];
-            return (model, materialsIndRaw.ToArray());
+            return (model, materialsIndRaw.ToArray(), totalMin, totalMax);
         }
 
 
@@ -188,11 +200,9 @@ public static class Se3DAssetParser
                 model.MeshMaterial[i] = distinctIndSlot;
             }
         }
-        return(model, materialsIndDistinct.ToArray());
+        return (model, materialsIndDistinct.ToArray(), totalMin, totalMax);
 
     }
-
-
 
 
     public static void ParseGLB(string glbPath, bool isLevel)
@@ -261,7 +271,7 @@ public static class Se3DAssetParser
             }
 
             /// PARSES IT
-            (Raylib_cs.Model rayModel, int[] chosenMats) = ParseModel(firstNode.Mesh, props.mobility);  
+            (Raylib_cs.Model rayModel, int[] chosenMats, Vector3 min, Vector3 max) = ParseModel(firstNode.Mesh, props.mobility);  
 
             
             // MODEL ENTITY MANAGER: SETS UP THE LEVEL ASSET.
@@ -274,6 +284,9 @@ public static class Se3DAssetParser
 
             /// adds the counterAssetIndex as a FIXED index
             AssetManager.AddAsset(assetName, rayModel, fixedAssetIndex, chosenMats, isLevel); // Adds the LEVEL ASSET to asset manager
+
+            /// stores its bounds: BaseCenter, and BaseSize
+            ModelDataManager.AddBounds(fixedAssetIndex, max, min);
             
             AssetManager.AddCustomProps(props, fixedAssetIndex);
 
@@ -303,7 +316,7 @@ public static class Se3DAssetParser
             }
 
             /// PARSES IT
-            (Raylib_cs.Model rayModel, int[] chosenMats) = ParseModel(firstNode.Mesh, props.mobility);  
+            (Raylib_cs.Model rayModel, int[] chosenMats, Vector3 min, Vector3 max) = ParseModel(firstNode.Mesh, props.mobility);  
 
 
             /// grabs each node's matrices, TRANSPOSES THEM HERE, and adds them to the temporary list
@@ -323,6 +336,9 @@ public static class Se3DAssetParser
 
             /// adds the counterAssetIndex as a FIXED index
             AssetManager.AddAsset(assetName, rayModel, fixedAssetIndex, chosenMats, isLevel); // Adds the LEVEL ASSET to asset manager
+
+            /// stores its bounds: BaseCenter, and BaseSize
+            ModelDataManager.AddBounds(fixedAssetIndex, min, max);
             
             AssetManager.AddCustomProps(props, fixedAssetIndex);
             

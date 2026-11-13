@@ -40,5 +40,11 @@ public static class Se3DPhysics
         body.Awake = true;
     }
 
+    public static Vector3 GetBodyVelocity(int index)
+    {
+        BodyHandle handle = GetBodyHandle(index);
+        BodyReference body = World.sim.Bodies[handle];
+        return body.Velocity.Linear; 
+    }
 
 }

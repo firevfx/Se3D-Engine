@@ -55,7 +55,7 @@ public static class PhysicsCore
             UpdateCollisionData(workerIndex, pair, ref manifold);
 
             pairMaterial.FrictionCoefficient = 1f;
-            pairMaterial.MaximumRecoveryVelocity = 2f;
+            pairMaterial.MaximumRecoveryVelocity = 10f; // My comment: originally 2f, change later if needed
             pairMaterial.SpringSettings = new SpringSettings(30, 1);
             //For the purposes of the demo, contact constraints are always generated.
             return true;

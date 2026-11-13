@@ -6,7 +6,7 @@ namespace Se3DScripts;
 
 public class SpawnTest : Se3DScript
 {
-    Vector3 pos = new Vector3(-5.8f, 5.0f, -8.4f);
+    Vector3 pos = new Vector3(-5.8f, 15.0f, -8.4f);
     Quaternion rot = new Quaternion(0,0,0,1);
     Vector3 scale = new Vector3(0.5f, 0.5f, 0.5f);
     float speed = 5.0f;  
@@ -30,6 +30,8 @@ public class SpawnTest : Se3DScript
     }
     public void Update(float deltaTime)
     {
+        Vector3 bodyVelocity = cube.GetVelocity();
+        bool isMidair = bodyVelocity.Y < -0.5f;
         
         Camera3D camera = Se3DCamera.TPCam.camera;
         Vector3 flatForward = Se3DCamera.GetNormalizedForward();
@@ -44,17 +46,15 @@ public class SpawnTest : Se3DScript
 
         Vector3 dir = Vector3.Zero;
         
-        if(Raylib.IsKeyDown(KeyboardKey.W)) dir += fwd;
-        if(Raylib.IsKeyDown(KeyboardKey.S)) dir -= fwd;
-        if(Raylib.IsKeyDown(KeyboardKey.D)) dir += right;
-        if(Raylib.IsKeyDown(KeyboardKey.A)) dir -= right;
-        Vector3 velocity = dir == Vector3.Zero ? Vector3.Zero : Vector3.Normalize(dir) * speed;
-        cube.SetVelocity(velocity);
+        if(!isMidair)
+            if(Raylib.IsKeyDown(KeyboardKey.W)) dir += fwd;
+            if(Raylib.IsKeyDown(KeyboardKey.S)) dir -= fwd;
+            if(Raylib.IsKeyDown(KeyboardKey.D)) dir += right;
+            if(Raylib.IsKeyDown(KeyboardKey.A)) dir -= right;
 
-        //if (dir != Vector3.Zero)
-            /// update pos
-            //cube.SetVelocity(velocity);
+            Vector3 velocity = dir == Vector3.Zero ? Vector3.Zero : Vector3.Normalize(dir) * speed;
 
+            cube.SetVelocity(velocity);
 
         Se3DCamera.Update(cube.Position);
 

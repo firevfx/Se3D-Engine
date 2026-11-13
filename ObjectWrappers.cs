@@ -9,6 +9,10 @@ public struct Se3DObject
 {
     public int structIndex; /// the struct index
     public int AssetIndex; /// actual asset index
+
+    /// BEPU collision shape index
+    public int ShapeIndex => GetCollisionShapeIndex();
+
     public AssetProperties properties;
     public int GenCounter = 0;
     private bool spawned;
@@ -87,8 +91,21 @@ public struct Se3DObject
     public void SetVelocity(Vector3 vel)
     {
         var world = Se3DPhysics.World;
+        int shapeInd = GetCollisionShapeIndex();
+        world.SetBodyVelocity(shapeInd, vel);
+    }
+
+    public Vector3 GetVelocity()
+    {
+        var world = Se3DPhysics.World;
+        int shapeInd = GetCollisionShapeIndex();
+        return Se3DPhysics.GetBodyVelocity(shapeInd);
+    }
+
+    private int GetCollisionShapeIndex()
+    {
         ref var modelEnt = ref ModelEntityManager.GetTransientModelEntity(structIndex);
-        world.SetBodyVelocity(modelEnt.ShapeIndex, vel);
+        return modelEnt.ShapeIndex;
     }
 
 
@@ -104,15 +121,16 @@ public struct Se3DObject
         set
         {
             if (isStale()) return;
-            ref var entity = ref ModelEntityManager.GetTransientModelEntity(structIndex);
-            if(Collision)
+            
+            if(HasCollisionShape)
             {
-                Vector3 offset = Se3DPhysicsShapes.CalculateBEPUOffset(AssetIndex, Scale);
-                Vector3 newPos = value + Vector3.Transform(offset, Rotation);
-                Se3DPhysics.ChangeBodyPosition(newPos, entity.ShapeIndex);
+                Vector3 offset = Se3DPhysicsShapes.CalculateBEPUOffset(AssetIndex, this.Scale);
+                Vector3 newPos = value + Vector3.Transform(offset, this.Rotation);
+                Se3DPhysics.ChangeBodyPosition(newPos, this.ShapeIndex);
             }  
             else
             {
+                ref var entity = ref ModelEntityManager.GetTransientModelEntity(structIndex);
                 var m = entity.transformMatrix;
                 m.Translation = value;
                 entity.transformMatrix = m;
@@ -134,13 +152,15 @@ public struct Se3DObject
         set
         {
             if (isStale()) return;
-            ref var entity = ref ModelEntityManager.GetTransientModelEntity(structIndex);
-            if(Collision)
+            
+            if(HasCollisionShape)
             {
-                Se3DPhysics.ChangeBodyOrientation(value, entity.ShapeIndex);
+                /// Rotation is already local to itself so pass in value directly
+                Se3DPhysics.ChangeBodyOrientation(value, this.ShapeIndex);
             }
             else
             {
+                ref var entity = ref ModelEntityManager.GetTransientModelEntity(structIndex);
                 Matrix4x4.Decompose(entity.transformMatrix, out Vector3 scale, out Quaternion _, out Vector3 pos);
                 Matrix4x4 m = Matrix4x4.CreateScale(scale) * Matrix4x4.CreateFromQuaternion(value) * Matrix4x4.CreateTranslation(pos);
                 entity.transformMatrix = m;

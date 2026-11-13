@@ -160,7 +160,16 @@ public static class Se3DPhysicsShapes
             BodyType bodyType = AssetManager.assetProps[assetIdx].type;
             ShapeType shapeType = AssetManager.assetProps[assetIdx].shape;
             Kind kind = Kind.Level;
+            if(bodyType == BodyType.Dynamic)
+            {
+                lvlModelEnt.ShapeIndex = world.shapeManager.FreeDynSlotTracker;
+            }
+            else
+            {
+                lvlModelEnt.ShapeIndex = world.shapeManager.FreeStcSlotTracker;
+            }
             ChooseShape(world, bodyType, shapeType, finalPos, rot, finalScale, offset, i, kind);
+
         }
 
         for(int i = 0; i < TraModelEnts.Length; i++)
@@ -177,7 +186,11 @@ public static class Se3DPhysicsShapes
             Kind kind = Kind.Transient;
             if(bodyType == BodyType.Dynamic)
             {
-                Console.WriteLine($"Dynamic Body SHAPE FOUND. Name: {AssetManager.assetNames[assetIdx]}, Shape Type: {shapeType}");
+                traModelEnt.ShapeIndex = world.shapeManager.FreeDynSlotTracker;
+            }
+            else
+            {
+                traModelEnt.ShapeIndex = world.shapeManager.FreeStcSlotTracker;
             }
             ChooseShape(world, bodyType, shapeType, finalPos, rot, finalScale, offset, i, kind);
         }

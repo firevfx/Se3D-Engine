@@ -45,6 +45,10 @@ class se3dEngine
        /// Running it across 5 threads on your computer
        Se3DPhysicsWorld physicsWorld = new Se3DPhysicsWorld(threadCount: 5, physSettings);
 
+       /// sets the static physics world to the one just created, just so it can be accessed for now in game logic
+       /// Probably will remove this, temporary.
+       Se3DPhysics.World = physicsWorld;
+
        // sets default material ready
        //Sets the plain white material as slot 0 in the _mats[] array in the MaterialManager
        MaterialManager.InitializeDefaultMaterial();

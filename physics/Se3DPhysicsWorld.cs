@@ -113,5 +113,14 @@ public class Se3DPhysicsWorld
         }
     }
 
+    public void SetBodyVelocity(int index, Vector3 vel)
+    {
+        Se3DPhysicsWorld world = Se3DPhysics.World;
+        var handle = world.shapeManager.DynamicHandles[index].Handle;
+        BodyReference body = world.sim.Bodies[handle];
+        body.Velocity.Linear = new Vector3(vel.X, body.Velocity.Linear.Y, vel.Z);
+        body.Awake = true;
+    }
+
     
 }

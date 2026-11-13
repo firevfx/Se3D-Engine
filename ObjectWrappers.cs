@@ -11,13 +11,16 @@ public struct Se3DObject
     public int AssetIndex; /// actual asset index
     public AssetProperties properties;
     public int GenCounter = 0;
-    private bool valid;
-    public bool spawned;
-    public bool hasCollisionShape;
+    private bool spawned;
+    //public bool spawned;
+    private bool Collision;
 
-    public bool IsValid => valid;
+
+    public bool HasSpawned => spawned;
+    public bool HasCollisionShape => Collision;
 
     private Matrix4x4 objMatrix => ModelEntityManager.TransientModels[structIndex].Base.transformMatrix;
+
 
     internal Se3DObject(int structI, int assetInd, AssetProperties props)
     {
@@ -25,14 +28,16 @@ public struct Se3DObject
         AssetIndex = assetInd;
         properties = props;
         GenCounter = ModelEntityManager.TransientModels[structI].GenerationCounter;
-        valid = true;
+        spawned = true;
+        Collision = true;
     }
 
     public bool isStale()
     {
-        if(!valid) return true; // If it was never spawned that counts as stale
+        if(!spawned) return true; // If it was never spawned that counts as stale
         return ModelEntityManager.TransientModels[structIndex].GenerationCounter != GenCounter;
     }
+
 
     public void Destroy()
     {
@@ -79,6 +84,14 @@ public struct Se3DObject
         
     }
 
+    public void SetVelocity(Vector3 vel)
+    {
+        var world = Se3DPhysics.World;
+        ref var modelEnt = ref ModelEntityManager.GetTransientModelEntity(structIndex);
+        world.SetBodyVelocity(modelEnt.ShapeIndex, vel);
+    }
+
+
     public Vector3 Position
     {
         get
@@ -91,10 +104,20 @@ public struct Se3DObject
         set
         {
             if (isStale()) return;
-            ref var entity = ref ModelEntityManager.GetTransientEntity(structIndex);
-            var m = entity.Base.transformMatrix;
-            m.Translation = value;
-            entity.Base.transformMatrix = m;
+            ref var entity = ref ModelEntityManager.GetTransientModelEntity(structIndex);
+            if(Collision)
+            {
+                Vector3 offset = Se3DPhysicsShapes.CalculateBEPUOffset(AssetIndex, Scale);
+                Vector3 newPos = value + Vector3.Transform(offset, Rotation);
+                Se3DPhysics.ChangeBodyPosition(newPos, entity.ShapeIndex);
+            }  
+            else
+            {
+                var m = entity.transformMatrix;
+                m.Translation = value;
+                entity.transformMatrix = m;
+            }
+                
         }
         
     }
@@ -111,10 +134,18 @@ public struct Se3DObject
         set
         {
             if (isStale()) return;
-            ref var entity = ref ModelEntityManager.GetTransientEntity(structIndex);
-            Matrix4x4.Decompose(entity.Base.transformMatrix, out Vector3 scale, out Quaternion _, out Vector3 pos);
-            Matrix4x4 m = Matrix4x4.CreateScale(scale) * Matrix4x4.CreateFromQuaternion(value) * Matrix4x4.CreateTranslation(pos);
-            entity.Base.transformMatrix = m;
+            ref var entity = ref ModelEntityManager.GetTransientModelEntity(structIndex);
+            if(Collision)
+            {
+                Se3DPhysics.ChangeBodyOrientation(value, entity.ShapeIndex);
+            }
+            else
+            {
+                Matrix4x4.Decompose(entity.transformMatrix, out Vector3 scale, out Quaternion _, out Vector3 pos);
+                Matrix4x4 m = Matrix4x4.CreateScale(scale) * Matrix4x4.CreateFromQuaternion(value) * Matrix4x4.CreateTranslation(pos);
+                entity.transformMatrix = m;
+            }
+            
         }
         
     }
@@ -180,7 +211,7 @@ public static class Se3DPool
 
     public static Se3DObject Spawn(Se3DObject oldObj, Vector3 pos, Quaternion rot, Vector3 scale, int materialIndex = -1, int materialSlot = 0)
     {
-        if(!oldObj.IsValid)
+        if(!oldObj.HasSpawned)
             throw new InvalidOperationException("Cannot respawn a handle that was never spawned.");
             
         int oldAssetInd = oldObj.AssetIndex;

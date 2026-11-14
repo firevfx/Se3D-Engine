@@ -21,7 +21,8 @@ namespace Se3D.AssetProperties
         Box,
         Plane,
         Sphere,
-        Capsule
+        Capsule,
+        Cylinder
     }
 
     public enum BodyType

@@ -36,6 +36,17 @@ public static class Se3DPhysicsShapes
         UniqueAmount++;
     }
 
+    static TypedIndex GetOrAddShape<T>(Simulation sim, ShapeType type, Vector3 scale, T shape)  where T : unmanaged, IConvexShape
+    {
+        int index = CheckTypedIndex(type, scale);
+        if(index != -1) return typedIndices[index];
+        TypedIndex newTypedInd = sim.Shapes.Add(shape);
+        if(UniqueAmount == typedIndices.Length-1) throw new Exception("Hit the limit for physics shapes");
+        AddToDatabase(scale, newTypedInd, type);
+        return newTypedInd;
+
+    }
+
     public static StaticHandle CreateStaticDescription(Simulation sim, TypedIndex typedInd, Vector3 pos, Quaternion rot)
     {
         StaticDescription description = new StaticDescription(
@@ -52,9 +63,8 @@ public static class Se3DPhysicsShapes
             new RigidPose(pos, rot),
             inertia: inertia,
             typedInd,
-            activity: 0.01f
+            activity: activity
         );
-
         BodyHandle bodyHandle = sim.Bodies.Add(description);
         return bodyHandle;
     }
@@ -66,7 +76,6 @@ public static class Se3DPhysicsShapes
             typedInd,
             activity
         );
-
         BodyHandle bodyHandle = sim.Bodies.Add(description);
         return bodyHandle;
     }
@@ -74,40 +83,16 @@ public static class Se3DPhysicsShapes
 
     public static StaticHandle CreateStaticPlane(Simulation sim, Vector3 pos, Quaternion rot, Vector3 size)
     {
-        ShapeType type = ShapeType.Plane;
         var boxPlane = new Box(size.X, size.Y, size.Z);
-        TypedIndex boxPlaneShapeIndex;
-        int index = CheckTypedIndex(type, size);
-        if(index != -1)
-        {
-            boxPlaneShapeIndex = typedIndices[index];
-        }
-        else
-        {
-            boxPlaneShapeIndex = sim.Shapes.Add(boxPlane);
-            AddToDatabase(size, boxPlaneShapeIndex, type);
-        }
-
+        TypedIndex boxPlaneShapeIndex = GetOrAddShape(sim, ShapeType.Plane, size, boxPlane);
         StaticHandle stcHandle = CreateStaticDescription(sim, boxPlaneShapeIndex, pos, rot);
         return stcHandle;
     }
 
     public static StaticHandle CreateStaticBox(Simulation sim, Vector3 pos, Quaternion rot, Vector3 size)
     {
-        ShapeType type = ShapeType.Box;
         var box = new Box(size.X, size.Y, size.Z);
-        TypedIndex boxShapeIndex;
-        int index = CheckTypedIndex(type, size);
-        if(index != -1)
-        {
-            Console.WriteLine("FOUND DUPLICATE STATIC BOX");
-            boxShapeIndex = typedIndices[index];
-        }
-        else
-        {
-            boxShapeIndex = sim.Shapes.Add(box);
-            AddToDatabase(size, boxShapeIndex, type);
-        }
+        TypedIndex boxShapeIndex = GetOrAddShape(sim, ShapeType.Box, size, box);
         StaticHandle stcHandle = CreateStaticDescription(sim, boxShapeIndex, pos, rot);
         return stcHandle;
     }
@@ -115,107 +100,57 @@ public static class Se3DPhysicsShapes
 
     public static BodyHandle CreateDynamicBox(Simulation sim, Vector3 pos, Quaternion rot, Vector3 size, float mass = 1.0f)
     {
-        ShapeType type = ShapeType.Box;
         var box = new Box(size.X, size.Y, size.Z);
         var boxInertia = box.ComputeInertia(mass);
-        TypedIndex boxShapeIndex;
-        int index = CheckTypedIndex(type, size);
-        if(index != -1)
-        {
-            Console.WriteLine("FOUND DUPLICATE DYNAMIC BOX");
-            boxShapeIndex = typedIndices[index];
-        }
-        else
-        {
-            boxShapeIndex = sim.Shapes.Add(box);
-            AddToDatabase(size, boxShapeIndex, type);
-        }
+        TypedIndex boxShapeIndex = GetOrAddShape(sim, ShapeType.Box, size, box);
         BodyHandle bodyHandle = CreateDynamicBodyDescription(sim, boxShapeIndex, pos, rot, boxInertia);
         return bodyHandle;
     }
 
     public static BodyHandle CreateKinematicBox(Simulation sim, Vector3 size, Vector3 pos, Quaternion rot)
     {
-        ShapeType type = ShapeType.Box;
         var box = new Box(size.X, size.Y, size.Z);
-        TypedIndex boxShapeIndex;
-        int index = CheckTypedIndex(type, size);
-        if(index != -1)
-        {
-            Console.WriteLine("FOUND DUPLICATE KINEMATIC BOX");
-            boxShapeIndex = typedIndices[index];
-        }
-        else
-        {
-            boxShapeIndex = sim.Shapes.Add(box);
-            AddToDatabase(size, boxShapeIndex, type);
-        }
+        TypedIndex boxShapeIndex = GetOrAddShape(sim, ShapeType.Box, size, box);
         BodyHandle bodyHandle = CreateKinematicBodyDescription(sim, boxShapeIndex, pos, rot);
         return bodyHandle;
     }
 
     public static StaticHandle CreateStaticSphere(Simulation sim, Vector3 pos, Quaternion rot, Vector3 size)
     {
-        ShapeType type = ShapeType.Sphere;
         float radius = size.X / 2;
         var sphere = new Sphere(radius);
-        TypedIndex sphereShapeIndex;
-        int index = CheckTypedIndex(type, size);
-        if(index != -1)
-        {
-            Console.WriteLine("FOUND DUPLICATE STATIC SPHERE");
-            sphereShapeIndex = typedIndices[index];
-        }
-        else
-        {
-            sphereShapeIndex = sim.Shapes.Add(sphere);
-            AddToDatabase(size, sphereShapeIndex, type);
-        }
+        TypedIndex sphereShapeIndex = GetOrAddShape(sim, ShapeType.Sphere, size, sphere);
         StaticHandle stcHandle = CreateStaticDescription(sim, sphereShapeIndex, pos, rot);
         return stcHandle;
     }
 
     public static BodyHandle CreateDynamicSphere(Simulation sim, Vector3 pos, Quaternion rot, Vector3 size, float mass = 1.0f)
     {
-        ShapeType type = ShapeType.Sphere;
         float radius = size.X / 2;
         var sphere = new Sphere(radius);
         var sphereInertia = sphere.ComputeInertia(mass);
-        TypedIndex sphereShapeIndex;
-        int index = CheckTypedIndex(type, size);
-        if(index != -1)
-        {
-            Console.WriteLine("FOUND DUPLICATE DYNAMIC SPHERE");
-            sphereShapeIndex = typedIndices[index];
-        }
-        else
-        {
-            sphereShapeIndex = sim.Shapes.Add(sphere);
-            AddToDatabase(size, sphereShapeIndex, type);
-        }
+        TypedIndex sphereShapeIndex = GetOrAddShape(sim, ShapeType.Sphere, size, sphere);
         BodyHandle bodyHandle = CreateDynamicBodyDescription(sim, sphereShapeIndex, pos, rot, sphereInertia);
         return bodyHandle;
     }
 
     public static BodyHandle CreateKinematicSphere(Simulation sim, Vector3 pos, Quaternion rot, Vector3 size)
     {
-        ShapeType type = ShapeType.Sphere;
         float radius = size.X / 2;
         var sphere = new Sphere(radius);
-        TypedIndex sphereShapeIndex;
-        int index = CheckTypedIndex(type, size);
-        if(index != -1)
-        {
-            Console.WriteLine("FOUND DUPLICATE KINEMATIC SPHERE");
-            sphereShapeIndex = typedIndices[index];
-        }
-        else
-        {
-            sphereShapeIndex = sim.Shapes.Add(sphere);
-            AddToDatabase(size, sphereShapeIndex, type);
-        }
+        TypedIndex sphereShapeIndex = GetOrAddShape(sim, ShapeType.Sphere, size, sphere);
         BodyHandle bodyHandle = CreateKinematicBodyDescription(sim, sphereShapeIndex, pos, rot);
         return bodyHandle;
+    }
+
+    public static StaticHandle CreateStaticCylinder(Simulation sim, Vector3 pos, Quaternion rot, Vector3 size)
+    {
+        float radius = MathF.Min(size.X, size.Z) / 2f;
+        float length = size.Y;
+        var cylinder = new Cylinder(radius, length);
+        TypedIndex cylinderShapeIndex = GetOrAddShape(sim, ShapeType.Cylinder, size, cylinder);
+        StaticHandle stcHandle = CreateStaticDescription(sim, cylinderShapeIndex, pos, rot);
+        return stcHandle;
     }
 
     public static Vector3 CalculateBEPUScale(int assetIdx, Vector3 objScale)
@@ -378,6 +313,14 @@ public static class Se3DPhysicsShapes
                 set.StoreStaticHandle(
                     i,
                     CreateStaticPlane(world.sim, pos, rot, scale),
+                    kind
+                );
+                break;
+            
+            case (BodyType.Static, ShapeType.Cylinder):
+                set.StoreStaticHandle(
+                    i,
+                    CreateStaticCylinder(world.sim, pos, rot, scale),
                     kind
                 );
                 break;

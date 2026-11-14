@@ -371,6 +371,8 @@ public static class Se3DAssetParser
         string shapeType = ParseCustomProperty(jsonString, node, "collision");
         string bodyType = ParseCustomProperty(jsonString, node, "type");
 
+        
+
         // converts the property strings into an enum, ignoring capitalization via the 'true' parameter
         if (!Enum.TryParse<EntityMobility>(mobility, true, out EntityMobility parsedMob)) 
         {
@@ -378,6 +380,8 @@ public static class Se3DAssetParser
         }
         Enum.TryParse<ShapeType>(shapeType, true, out ShapeType parsedShapeType);
         Enum.TryParse<BodyType>(bodyType, true, out BodyType parsedType);
+
+        Console.WriteLine(parsedShapeType);
 
         return new AssetProperties { mobility = parsedMob, shape = parsedShapeType, type = parsedType };
 

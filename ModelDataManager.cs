@@ -18,7 +18,6 @@ public static class ModelDataManager
         Vector3 baseCenter = (max + min) / 2;
         Vector3 baseSize = max - min;
         bounds[slot] = new Bounds { BaseCenter = baseCenter, BaseSize = baseSize };
-        Console.WriteLine($"Center: {baseCenter}, Size: {baseSize}");
     }
 }
 

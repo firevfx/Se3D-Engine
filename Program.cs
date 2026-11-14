@@ -82,7 +82,7 @@ class se3dEngine
 
        MaterialManager.LoadLightmapShaders(staticLightmapFS, staticLightmapVS); // LOAD LIGHTMAP SHADER
        MaterialManager.LoadLevelLightmap(lvlLightmapImage); // LOAD the level lightmap
-       MaterialManager.ApplyStaticLightmapToModels(); // Apply lightmap
+       //MaterialManager.ApplyStaticLightmapToModels(); // Apply lightmap
 
        MaterialManager.LoadInstanceShader(instanceShaderVS);
        MaterialManager.ApplyInstanceShader();

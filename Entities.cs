@@ -11,6 +11,7 @@ public struct ModelEntity
     {
         transformMatrix = tMatrix;
         AssetIndex = assetInd;
+        ShapeIndex = -1;
 
     }
     

@@ -6,7 +6,6 @@ using System.Text.Json;
 using System.Linq;
 using System.Runtime.InteropServices;
 
-using Se3D.AssetProperties;
 
 public static class Se3DAssetParser
 { 

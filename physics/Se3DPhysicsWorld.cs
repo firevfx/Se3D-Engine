@@ -91,6 +91,7 @@ public class Se3DPhysicsWorld
     public void SyncToPhysics()
     {
         Se3DPoolComponent<DynamicPhysicsHandle> DynHandles = new Se3DPoolComponent<DynamicPhysicsHandle>(shapeManager.DynamicHandles);
+        ref var activeSet = ref sim.Bodies.ActiveSet;
         for(int i = 0; i < DynHandles.Length; i++)
         {
             BodyHandle handle = DynHandles[i].Handle;

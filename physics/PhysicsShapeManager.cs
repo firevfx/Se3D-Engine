@@ -34,16 +34,18 @@ public class ShapeManager
         _stcHandles = new StaticPhysicsHandle[LevelAlloc + TransientAlloc];
     }
 
-    public void StoreDynamicHandle(int i, BodyHandle handle, Kind kind, Vector3 offset)
+    public int StoreDynamicHandle(int i, BodyHandle handle, Kind kind, Vector3 offset)
     {
-        _dynHandles[FreeDynSlotTracker] = new DynamicPhysicsHandle(i, handle, kind, offset);
+        _dynHandles[handle.Value] = new DynamicPhysicsHandle(i, handle, kind, offset);
         FreeDynSlotTracker++;
+        return FreeDynSlotTracker-1;
     }
 
-    public void StoreStaticHandle(int i, StaticHandle handle, Kind kind)
+    public int StoreStaticHandle(int i, StaticHandle handle, Kind kind)
     {
         _stcHandles[FreeStcSlotTracker] = new StaticPhysicsHandle(i, handle, kind);
         FreeStcSlotTracker++;
+        return FreeStcSlotTracker-1;
     }
 
 }

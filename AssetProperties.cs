@@ -1,38 +1,15 @@
 using System.Numerics;
 
-namespace Se3D.AssetProperties
+
+public struct AssetProperties
 {
-    public struct AssetProperties
-    {
-        public EntityMobility mobility { get; init; }
-        public ShapeType shape { get; init; }
-        public BodyType type { get; init; }
-    }
+    public EntityMobility mobility { get; set; }
+    public ShapeType shape { get; set; }
+    public BodyType type { get; set; }
+}
 
-    public enum EntityMobility
-    {
-        Static,
-        Dynamic
-    }
-
-    public enum ShapeType
-    {
-        None,
-        Box,
-        Plane,
-        Sphere,
-        Capsule,
-        Cylinder
-    }
-
-    public enum BodyType
-    {
-        Static,
-        Dynamic,
-        Kinematic,
-        Trigger,
-        SoftBody
-    }
-
-
+public enum EntityMobility
+{
+    Static,
+    Dynamic
 }

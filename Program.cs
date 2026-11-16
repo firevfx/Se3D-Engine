@@ -88,6 +88,9 @@ class se3dEngine
        MaterialManager.ApplyInstanceShader();
 
        AssetManager.SecureAssetLookup(); /// Secure asset lookup to frozen dictionary
+
+        /// For now, here, it sets up the physics shapes but this will be put elsewhere or change later
+       Se3DPhysicsShapes.SetupPhysicsShapes(physicsWorld); 
        
        // Loads the Se3D game logic scripts
        Se3DScriptManager.LoadScripts();
@@ -95,8 +98,7 @@ class se3dEngine
        // runs the void Start functions in the Se3D game logic scripts
        Se3DScriptManager.StartScripts();
 
-       /// For now, here, it sets up the physics shapes but this will be put elsewhere or change later
-       Se3DPhysicsShapes.SetupPhysicsShapes(physicsWorld); 
+      
 
        Console.WriteLine($"Dynamic FREE Pool: {string.Join(", ", ModelEntityManager.TraDynModelPool.DynFreeIndices)}");
        

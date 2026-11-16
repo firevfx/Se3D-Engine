@@ -11,7 +11,6 @@ using BepuUtilities.Collections;
 using BepuUtilities;
 using BepuUtilities.Memory;
 
-using Se3D.AssetProperties;
 
 
 public static class AssetManager
@@ -36,6 +35,7 @@ public static class AssetManager
 
     public static int LevelAssetCounter = 0;
     public static int TransientAssetCounter = 0;
+ 
 
     public static void AddAsset(string assetName, Raylib_cs.Model handle, int indexToAdd, int[] chosenMats, bool isLevel)
     {

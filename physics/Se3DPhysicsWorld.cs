@@ -92,17 +92,18 @@ public class Se3DPhysicsWorld
     {
         Se3DPoolComponent<DynamicPhysicsHandle> DynHandles = new Se3DPoolComponent<DynamicPhysicsHandle>(shapeManager.DynamicHandles);
         ref var activeSet = ref sim.Bodies.ActiveSet;
-        for(int i = 0; i < DynHandles.Length; i++)
+        for(int i = 0; i < activeSet.Count; i++)
         {
-            BodyHandle handle = DynHandles[i].Handle;
-            BodyReference bodyRef = sim.Bodies[handle];
-            int owner = DynHandles[i].Owner;
-            Vector3 bodyPos = bodyRef.Pose.Position;
-            Quaternion orientation = bodyRef.Pose.Orientation;
-            Vector3 offset = DynHandles[i].Offset;
-            ref var tempModelEntity = ref (DynHandles[i].Kind == Kind.Transient
-                ? ref ModelEntityManager.GetTransientEntity(owner).Base
-                : ref ModelEntityManager.GetLevelEntity(owner).Base);
+            BodyHandle handle = activeSet.IndexToHandle[i];
+            ref RigidPose pose = ref activeSet.SolverStates[i].Motion.Pose;
+            var DynHandle = DynHandles[handle.Value];
+            int owner = DynHandle.Owner;
+            Vector3 bodyPos = pose.Position;
+            Quaternion orientation = pose.Orientation;
+            Vector3 offset = DynHandle.Offset;
+            ref var tempModelEntity = ref (DynHandle.Kind == Kind.Transient
+                ? ref ModelEntityManager.GetTransientModelEntity(owner)
+                : ref ModelEntityManager.GetLevelModelEntity(owner));
 
             /// Mapping the body shape's center into the object's origin via the offset
             /// Inverse of the creation step.

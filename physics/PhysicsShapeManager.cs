@@ -38,14 +38,14 @@ public class ShapeManager
     {
         _dynHandles[handle.Value] = new DynamicPhysicsHandle(i, handle, kind, offset);
         FreeDynSlotTracker++;
-        return FreeDynSlotTracker-1;
+        return handle.Value;
     }
 
     public int StoreStaticHandle(int i, StaticHandle handle, Kind kind)
     {
-        _stcHandles[FreeStcSlotTracker] = new StaticPhysicsHandle(i, handle, kind);
+        _stcHandles[handle.Value] = new StaticPhysicsHandle(i, handle, kind);
         FreeStcSlotTracker++;
-        return FreeStcSlotTracker-1;
+        return handle.Value;
     }
 
 }

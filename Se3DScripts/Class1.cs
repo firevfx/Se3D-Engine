@@ -28,7 +28,7 @@ public class SpawnTest : Se3DScript
     public void Start()
     {
         cube = Se3DPool.Spawn("DYN_DYN_CUBE", pos, rot, scale, 5);
-        Se3DObjectCollider cubeCollider = new Se3DObjectCollider(in cube, ShapeType.Box, BodyType.Dynamic);
+        Se3DObjectCollider cubeCollider = new Se3DObjectCollider(ref cube, ShapeType.Box, BodyType.Dynamic);
     }
     public void Update(float deltaTime)
     {
@@ -62,6 +62,8 @@ public class SpawnTest : Se3DScript
                 cube.SetVelocity(velocity);
             }
         }
+            
+        
         Se3DCamera.Update(cube.Position);
 
 

@@ -3,7 +3,7 @@ using System;
 using static AssetManager;
 using Raylib_cs;
 
-namespace Se3D.ObjectWrappers
+public class ObjectWrappers
 {
     public struct Se3DObject
     {
@@ -125,7 +125,7 @@ namespace Se3D.ObjectWrappers
             {
                 if (isStale()) return;
                 
-                if(Collision)
+                if(HasCollision)
                 {
                     Vector3 offset = Se3DPhysicsShapes.CalculateBEPUOffset(AssetIndex, this.Scale);
                     Vector3 newPos = value + Vector3.Transform(offset, this.Rotation);
@@ -158,7 +158,7 @@ namespace Se3D.ObjectWrappers
             {
                 if (isStale()) return;
                 
-                if(Collision)
+                if(HasCollision)
                 {
                     /// Rotation is already local to itself so pass in value directly
                     Se3DPhysics.ChangeBodyOrientation(value, this.ShapeIndex);

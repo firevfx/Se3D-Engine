@@ -1,3 +1,5 @@
 <Solution>
+  <Project Path="Se3D.csproj" />
+  <Project Path="Se3DWrappersAPI/Se3DWrappersAPI.csproj" />
   <Project Path="Se3DScripts/Se3DScripts.csproj" />
 </Solution>

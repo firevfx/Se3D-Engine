@@ -117,12 +117,55 @@ public class Se3DPhysicsWorld
 
     public void SetBodyVelocity(int index, Vector3 vel)
     {
-        Se3DPhysicsWorld world = Se3DPhysics.World;
-        var handle = world.shapeManager.DynamicHandles[index].Handle;
-        BodyReference body = world.sim.Bodies[handle];
+        var handle = shapeManager.DynamicHandles[index].Handle;
+        BodyReference body = sim.Bodies[handle];
         body.Velocity.Linear = new Vector3(vel.X, body.Velocity.Linear.Y, vel.Z);
         body.Awake = true;
     }
+
+    public Vector3 GetBodyVelocity(int index)
+    {
+        var handle = shapeManager.DynamicHandles[index].Handle;
+        BodyReference body = sim.Bodies[handle];
+        return body.Velocity.Linear; 
+    }
+
+    public BodyReference GetBodyReference(int index)
+    {
+        var handle = GetBodyHandle(index);
+        return sim.Bodies[handle];
+    }
+
+    public StaticReference GetStaticReference(int index)
+    {
+        var handle = GetStaticHandle(index);
+        return sim.Statics[handle];
+    }
+
+    public BodyHandle GetBodyHandle(int index)
+    {
+        return shapeManager.DynamicHandles[index].Handle;
+    }
+
+    public StaticHandle GetStaticHandle(int index)
+    {
+        return shapeManager.StaticHandles[index].Handle;
+    }
+
+    public void ChangeBodyPosition(int index, Vector3 newPos)
+    {
+        var body = GetBodyReference(index);
+        body.Pose.Position = newPos;
+        body.Awake = true;
+    }
+
+    public void ChangeBodyOrientation(int index, Quaternion newRot)
+    {
+        var body = GetBodyReference(index);
+        body.Pose.Orientation = newRot;
+        body.Awake = true;
+    }
+
 
     
 }

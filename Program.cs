@@ -36,7 +36,7 @@ class se3dEngine
        float fov = 27.0f;
 
        /// sets up camera
-       Se3DCamera.SetupCamera(cameraPos, cameraRot, fov);
+       ThirdPersonCamera TPCam = new ThirdPersonCamera(cameraPos, cameraRot, fov);
 
        /// creating physics here for now
        Vector3 gravity = new Vector3(0.0f, -9.81f, 0.0f);
@@ -45,9 +45,7 @@ class se3dEngine
        /// Running it across 5 threads on your computer
        Se3DPhysicsWorld physicsWorld = new Se3DPhysicsWorld(threadCount: 5, physSettings);
 
-       /// sets the static physics world to the one just created, just so it can be accessed for now in game logic
-       /// Probably will remove this, temporary.
-       Se3DPhysics.World = physicsWorld;
+       Se3DScriptManager scriptsManager = new Se3DScriptManager();
 
        // sets default material ready
        //Sets the plain white material as slot 0 in the _mats[] array in the MaterialManager
@@ -91,12 +89,14 @@ class se3dEngine
 
         /// For now, here, it sets up the physics shapes but this will be put elsewhere or change later
        Se3DPhysicsShapes.SetupPhysicsShapes(physicsWorld); 
+
+       Se3DSystems gameSystems = new Se3DSystems {PhysicsWorld = physicsWorld, Camera = TPCam};
        
-       // Loads the Se3D game logic scripts
-       Se3DScriptManager.LoadScripts();
+       // Loads the Se3D game logic scripts, also passes in the physiscs world created here so game scripts can access it
+       scriptsManager.LoadScripts(gameSystems);
 
        // runs the void Start functions in the Se3D game logic scripts
-       Se3DScriptManager.StartScripts();
+       scriptsManager.StartScripts();
 
       
 
@@ -108,18 +108,18 @@ class se3dEngine
             Raylib.BeginDrawing();
             Raylib.ClearBackground(Color.Gray);
            
-            Raylib.BeginMode3D(Se3DCamera.TPCam.camera);
+            Raylib.BeginMode3D(TPCam.camera);
             
                 //Raylib.DrawGrid(20, 1.0f);
 
-                //Raylib.UpdateCamera(ref Se3DCamera.TPCam, CameraMode.Custom);
+                //Raylib.UpdateCamera(ref TPCam.camera, CameraMode.Custom);
 
                 /// LATER call step here, and ALWAYS BEFORE IT UPDATES THE SCRIPTS TO AVOID INTERFERENCE
                 /// Handles syncing the asset transforms to the physics already
                 physicsWorld.Step(deltaTime);
 
                 // Updates the game logic scripts
-                Se3DScriptManager.UpdateScripts(deltaTime);
+                scriptsManager.UpdateScripts(deltaTime);
                 
                 long bytesBeforePrint = GC.GetAllocatedBytesForCurrentThread(); 
 

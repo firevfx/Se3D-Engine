@@ -1,9 +1,6 @@
 ﻿using System.Numerics;
 using System;
 using Raylib_cs;
-using Se3D.CollisionWrappers;
-using Se3D.ObjectWrappers;
-
 
 public class SpawnTest : Se3DScript
 {
@@ -14,6 +11,7 @@ public class SpawnTest : Se3DScript
     float lerpAmount = .1f;  
     
     Se3DObject cube;
+    Se3DObjectCollider cubeCollider;
  
     public Quaternion GetDirectionQuat(Vector3 flatForward)
     {
@@ -25,20 +23,20 @@ public class SpawnTest : Se3DScript
         return target;
     }
 
-    public void Start()
+    public override void Start()
     {
-        cube = Se3DPool.Spawn("DYN_DYN_CUBE", pos, rot, scale, 5);
-        Se3DObjectCollider cubeCollider = new Se3DObjectCollider(ref cube, ShapeType.Box, BodyType.Dynamic);
+        cube = Object.Spawn("DYN_DYN_CUBE", pos, rot, scale, 5);
+        cubeCollider = new Se3DObjectCollider(ref cube, ShapeType.Box, BodyType.Dynamic);
     }
-    public void Update(float deltaTime)
+    public override void Update(float deltaTime)
     {
         if(cube.HasCollision)
         {
-            Vector3 bodyVelocity = cube.GetVelocity();
+            Vector3 bodyVelocity = Physics.GetVelocity(in cubeCollider);
             bool isMidair = bodyVelocity.Y < -0.5f;
             
-            Camera3D camera = Se3DCamera.TPCam.camera;
-            Vector3 flatForward = Se3DCamera.GetNormalizedForward();
+            Camera3D camera = Camera.TPCam.camera;
+            Vector3 flatForward = Camera.GetNormalizedForward();
             Quaternion target = GetDirectionQuat(flatForward);
 
             /// The lower the third value, the more gradual the interpolation
@@ -59,16 +57,10 @@ public class SpawnTest : Se3DScript
 
                 Vector3 velocity = dir == Vector3.Zero ? Vector3.Zero : Vector3.Normalize(dir) * speed;
 
-                cube.SetVelocity(velocity);
+                Physics.SetVelocity(in cubeCollider, velocity);
             }
-        }
-            
-        
-        Se3DCamera.Update(cube.Position);
-
-
-
-            
+        }    
+        Camera.Update(cube.Position);     
     }
 
 }

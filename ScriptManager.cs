@@ -4,20 +4,28 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 
-public interface Se3DScript
+public struct Se3DSystems
 {
+    public Se3DPhysicsWorld PhysicsWorld;
+    public ThirdPersonCamera Camera;
+}
+
+public interface Se3DScriptDefinition
+{
+    
     void Start() { }
     void Update(float deltaTime) { }
+    void InitSystems(Se3DSystems systems) { }
 
 }
 
-public static class Se3DScriptManager
+public class Se3DScriptManager
 {
-    private static readonly List<Se3DScript> _scriptsTempList = new List<Se3DScript>();
-    private static Se3DScript[] _scriptsArray = Array.Empty<Se3DScript>();
-    public static IReadOnlyList<Se3DScript> _mainScripts => _scriptsArray;
+    private readonly List<Se3DScriptDefinition> _scriptsTempList = new List<Se3DScriptDefinition>();
+    private Se3DScriptDefinition[] _scriptsArray = Array.Empty<Se3DScriptDefinition>();
+    public IReadOnlyList<Se3DScriptDefinition> _mainScripts => _scriptsArray;
 
-    public static void LoadScripts()
+    public void LoadScripts(Se3DSystems systems)
     {
         string folderPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "scripts");
         string dllPath = Path.Combine(folderPath, "Se3DScripts.dll");
@@ -30,14 +38,16 @@ public static class Se3DScriptManager
 
         // Scans for any class in that .dll, removing raw interfaces and abstract classes
         var scriptTypes = assembly.GetTypes()
-            .Where(t => typeof(Se3DScript).IsAssignableFrom(t) && !t.IsInterface && !t.IsAbstract);
+            .Where(t => typeof(Se3DScriptDefinition).IsAssignableFrom(t) && !t.IsInterface && !t.IsAbstract);
         
         foreach (var type in scriptTypes)
         {
-            // checks if type is of type Se3DScript
-            if(Activator.CreateInstance(type) is Se3DScript script)
+            // checks if type is of type Se3DScriptDefinition
+            if(Activator.CreateInstance(type) is Se3DScriptDefinition script)
             {
                 _scriptsTempList.Add(script);
+                script.InitSystems(systems);
+
             }
         }
 
@@ -45,7 +55,7 @@ public static class Se3DScriptManager
         _scriptsArray = _scriptsTempList.ToArray();
     }
 
-    public static void StartScripts()
+    public void StartScripts()
     {
         foreach(var script in _scriptsArray)
         {
@@ -53,7 +63,7 @@ public static class Se3DScriptManager
         }
     }
 
-    public static void UpdateScripts(float deltaTime)
+    public void UpdateScripts(float deltaTime)
     {
         foreach(var script in _scriptsArray)
         {

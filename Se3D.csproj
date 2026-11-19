@@ -21,17 +21,20 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Remove="Se3DScripts\**;scripts\**" />
-    <EmbeddedResource Remove="Se3DScripts\**;scripts\**" />
-    <None Remove="Se3DScripts\**;scripts\**" />
+    <Compile Remove="Se3DScripts\**;Se3DWrappersAPI\**;scripts\**" />
+    <EmbeddedResource Remove="Se3DScripts\**;Se3DWrappersAPI\**;scripts\**" />
+    <None Remove="Se3DScripts\**;Se3DWrappersAPI\**;scripts\**" />
   </ItemGroup>
-  
-  <!-- This builds and compiles the Se3DScripts automatically after the native "dotnet run" -->
 
- <!-- this means to do the steps below AFTER a typical build, which is "dotnet run", which builds the project anyway behind the scenes -->
+  <!--compiles Se3D.csproj first to get its new .dll, then it goes upwards in the dependency chain to Se3DWrappersAPI then Se3DScripts-->
   <Target Name="BuildScripts" AfterTargets="Build">
+    <MSBuild Projects="Se3DWrappersAPI\Se3DWrappersAPI.csproj"
+            Targets="Build"
+            Properties="Configuration=$(Configuration);BuildProjectReferences=false" />
 
-    <Exec Command="dotnet build Se3DScripts --no-dependencies -c $(Configuration)" WorkingDirectory="$(MSBuildProjectDirectory)" />
+    <MSBuild Projects="Se3DScripts\Se3DScripts.csproj"
+            Targets="Build"
+            Properties="Configuration=$(Configuration);BuildProjectReferences=false" />
   </Target>
 
 </Project>

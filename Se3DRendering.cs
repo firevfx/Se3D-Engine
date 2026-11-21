@@ -1,11 +1,21 @@
-using Raylib_cs;
+using Silk.NET.OpenGL;
 using System.Numerics;
 using System;
 
-public static class Se3DRendering
+public class Se3DRenderer
 {
+    private RenderBuffer renderBuffer;
+    public Se3DRenderer(RenderBuffer _renderBuffer)
+    {
+        renderBuffer = _renderBuffer;
+    }
+    public void Render(RenderBuffer renderBuffer)
+    {
+        RenderModelPools();
+        RenderInstancedModelPools();
+    }
      
-    public static void RenderModelPools()
+    public void RenderModelPools()
     {
         ///!!!!!
         //// Creates the optimized regular MODEL pool arrays, provides no out of bounds check and makes reading it much faster.
@@ -23,7 +33,7 @@ public static class Se3DRendering
             int index = lvlStcActiveInd[i];
             ref readonly var stcLvlStruct = ref ModelEntityManager.GetLevelModelEntity(index);
             ref readonly Raylib_cs.Model assetHandle = ref Handles[stcLvlStruct.AssetIndex];
-            Se3DDrawModel(assetHandle, stcLvlStruct.transformMatrix);
+            Se3DDrawModel(renderBuffer.gl, assetHandle, stcLvlStruct.transformMatrix);
         }
 
         int lvlDynCutoff = Math.Min(ModelEntityManager.LvlDynModelPool.Pool.ActiveCountCutoff, lvlDynActiveInd.Length);
@@ -32,7 +42,7 @@ public static class Se3DRendering
             int index = lvlDynActiveInd[i];
             ref readonly var dynLvlStruct = ref ModelEntityManager.GetLevelModelEntity(index);
             ref readonly Raylib_cs.Model assetHandle = ref Handles[dynLvlStruct.AssetIndex];
-            Se3DDrawModel(assetHandle, dynLvlStruct.transformMatrix);
+            Se3DDrawModel(renderBuffer.gl, assetHandle, dynLvlStruct.transformMatrix);
         }
 
         int traStcCutoff = Math.Min(ModelEntityManager.TraStcModelPool.Pool.ActiveCountCutoff, traStcActiveInd.Length);
@@ -41,7 +51,7 @@ public static class Se3DRendering
             int index = traStcActiveInd[i];
             ref readonly var stcTraStruct = ref ModelEntityManager.GetTransientModelEntity(index);
             ref readonly Raylib_cs.Model assetHandle = ref Handles[stcTraStruct.AssetIndex];
-            Se3DDrawModel(assetHandle, stcTraStruct.transformMatrix);
+            Se3DDrawModel(renderBuffer.gl, assetHandle, stcTraStruct.transformMatrix);
         }
 
         int traDynCutoff = Math.Min(ModelEntityManager.TraDynModelPool.Pool.ActiveCountCutoff, traDynActiveInd.Length);
@@ -50,11 +60,11 @@ public static class Se3DRendering
             int index = traDynActiveInd[i];
             ref readonly var dynTraStruct = ref ModelEntityManager.GetTransientModelEntity(index);
             ref readonly Raylib_cs.Model assetHandle = ref Handles[dynTraStruct.AssetIndex];
-            Se3DDrawModel(assetHandle, dynTraStruct.transformMatrix);
+            Se3DDrawModel(renderBuffer.gl, assetHandle, dynTraStruct.transformMatrix);
         }
     }
 
-    public static void RenderInstancedModelPools()
+    public void RenderInstancedModelPools(RenderBuffer renderBuffer)
     {
         ///!!!!!
         //// Creates the optimized regular INSTANCED MODEL pool arrays, provides no out of bounds check and makes reading it much faster.
@@ -71,7 +81,7 @@ public static class Se3DRendering
             ref readonly var stcLvlInstStruct = ref InstancedEntityManager.GetInstLevelModelEntity(index);
             ref readonly Raylib_cs.Model assetHandle = ref Handles[stcLvlInstStruct.AssetIndex];
             var transformMatrices = stcLvlInstStruct.transformMatrices;
-            Se3DDrawModelInstanced(assetHandle, transformMatrices, transformMatrices.Length);
+            Se3DDrawModelInstanced(renderBuffer.gl, assetHandle, transformMatrices, transformMatrices.Length);
         }
 
         int traStcInstCutoff = Math.Min(InstancedEntityManager.TraStcInstModelPool.Pool.ActiveCountCutoff, traStcInstActiveInd.Length);
@@ -82,13 +92,13 @@ public static class Se3DRendering
             ref readonly Raylib_cs.Model assetHandle = ref Handles[traStcInstStruct.AssetIndex];
             int instCount = traStcInstStruct.Count;
             var transformMatrices = traStcInstStruct.transformMatrices;
-            Se3DDrawModelInstanced(assetHandle, transformMatrices, instCount);
+            Se3DDrawModelInstanced(renderBuffer.gl, assetHandle, transformMatrices, instCount);
         }
 
 
     }
 
-    public static unsafe void Se3DDrawModel(Raylib_cs.Model model, Matrix4x4 transformMatrix)
+    public unsafe void Se3DDrawModel(GL gl, Raylib_cs.Model model, Matrix4x4 transformMatrix)
     {
         Matrix4x4 transposedMatrix = Matrix4x4.Transpose(transformMatrix);
         for(int i = 0; i < model.MeshCount; i++)
@@ -102,7 +112,7 @@ public static class Se3DRendering
         }
     }
 
-    public static unsafe void Se3DDrawModelInstanced(Raylib_cs.Model model, Matrix4x4[] transformMatrices, int count)
+    public unsafe void Se3DDrawModelInstanced(GL gl, Raylib_cs.Model model, Matrix4x4[] transformMatrices, int count)
     {
         //// NOTE: Matrices were transposed beforehand when the instances were set up in the parsing,
         /// so no transposing is needed here.

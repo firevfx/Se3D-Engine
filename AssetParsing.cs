@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 public static class Se3DAssetParser
 { 
     
-    public static unsafe (Raylib_cs.Model, int[], Vector3, Vector3) ParseModel(SharpGLTF.Schema2.Mesh glbMesh, EntityMobility mobility)
+    public static unsafe (Raylib_cs.Model, int[], Vector3, Vector3) ParseModel(RenderBuffer renderBuffer, SharpGLTF.Schema2.Mesh glbMesh, EntityMobility mobility)
     {
         List<Raylib_cs.Mesh> meshes = new List<Raylib_cs.Mesh>();
         List<int> materialsIndDistinct = new List<int>();
@@ -29,6 +29,7 @@ public static class Se3DAssetParser
             var meshIndexAccessor = primitive.GetIndexAccessor(); // Grabs the index data regarding how the points connect
             var meshUV0Accessor = primitive.GetVertexAccessor("TEXCOORD_0"); // Texture slot 1, combined texture maps
             var meshUV1Accessor = primitive.GetVertexAccessor("TEXCOORD_1"); // Texture slot 2, lightmaps
+            var meshNormalAccessor = primitive.GetVertexAccessor("NORMAL");
 
         
             if(meshPosAccessor == null || meshIndexAccessor == null) 
@@ -50,7 +51,28 @@ public static class Se3DAssetParser
             IList<Vector2> uv1; // was null before but to remove warning
             if (meshUV1Accessor != null) uv1 = meshUV1Accessor.AsVector2Array();
 
+            IList<Vector3> normals = meshNormalAccessor.AsVector3Array();
+
             int vertexCount = positions.Count;
+
+            for(int i = 0; i < vertex.Count; i++)
+            {
+                Vertex vertex = new Vertex {
+                    Position = positions[i],
+                    Normal = normals[i],
+                    Texcoords0 = uv0 != null ? uv0[i] : Vector2.Zero,
+                    Texcoords1 = uv1 != null ? uv1[i] : Vector2.Zero
+                };
+                renderBuffer.AddVertexToBuffer(i, vertex);
+            }
+
+            for(int i = 0; i < indices.Count; i++)
+            {
+                renderBuffer.AddIndexToBuffer(i, indices[i]);
+            }
+
+
+
             int triCount = indices.Count / 3;
             
             float[] verticesArray = new float[vertexCount * 3];
@@ -100,6 +122,18 @@ public static class Se3DAssetParser
                 }
             }
 
+            int freeMatSlot = MaterialParsing.ParseAndSetupMaterial(primitive); // PARSES the material for this primitive
+            Raylib_cs.Material primMat = MaterialManager._mats[0]; // Sets it to the plain white material initially.
+
+            PrimitiveRecord record = new PrimitiveRecord(
+                renderBuffer.IndexBufferTracker,
+                indices.Count,
+                renderBuffer.VertexBufferTracker,
+                freeMatSlot     
+            );
+
+            AssetManager.AddPrimitiveRecord(AssetManager.PrimitiveTracker, record);
+
             Raylib_cs.Mesh mesh = default;
             mesh.VertexCount = vertexCount;
             mesh.TriangleCount = triCount;
@@ -130,9 +164,6 @@ public static class Se3DAssetParser
             }
 
             meshes.Add(mesh); // Adds it to the temporary list.
-
-            int freeMatSlot = MaterialParsing.ParseAndSetupMaterial(primitive); // PARSES the material for this primitive
-            Raylib_cs.Material primMat = MaterialManager._mats[0]; // Sets it to the plain white material initially.
 
 
             // ADDS IT TO THE RAW, DUPLICATED LIST FOR LATER
@@ -203,7 +234,7 @@ public static class Se3DAssetParser
     }
 
 
-    public static void ParseGLB(string glbPath, bool isLevel)
+    public static void ParseGLB(RenderBuffer renderBuffer, string glbPath, bool isLevel)
     {
         if (!File.Exists(glbPath)) return;
         
@@ -269,7 +300,7 @@ public static class Se3DAssetParser
             }
 
             /// PARSES IT
-            (Raylib_cs.Model rayModel, int[] chosenMats, Vector3 min, Vector3 max) = ParseModel(firstNode.Mesh, props.mobility);  
+            (Raylib_cs.Model rayModel, int[] chosenMats, Vector3 min, Vector3 max) = ParseModel(renderBuffer, firstNode.Mesh, props.mobility);  
 
             Console.WriteLine($"AssetName: {assetName}, ChosenMats: {string.Join(", ", chosenMats)}");
 
@@ -316,7 +347,7 @@ public static class Se3DAssetParser
             }
 
             /// PARSES IT
-            (Raylib_cs.Model rayModel, int[] chosenMats, Vector3 min, Vector3 max) = ParseModel(firstNode.Mesh, props.mobility);  
+            (Raylib_cs.Model rayModel, int[] chosenMats, Vector3 min, Vector3 max) = ParseModel(renderBuffer, firstNode.Mesh, props.mobility);  
 
 
             /// grabs each node's matrices, TRANSPOSES THEM HERE, and adds them to the temporary list

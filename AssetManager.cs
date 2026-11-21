@@ -35,7 +35,43 @@ public static class AssetManager
 
     public static int LevelAssetCounter = 0;
     public static int TransientAssetCounter = 0;
- 
+
+
+
+    private static PrimitiveRecord[] PrimitiveRecords = new PrimitiveRecord[500000];
+    private static MeshRecord[] MeshRecords = new MeshRecord[500000];
+    public static ModelRecord[] ModelRecords = new ModelRecord[500000];
+
+    public static int PrimitiveTracker = 0;
+    public static int MeshTracker = 0;
+    public static int ModelTracker = 0;
+
+    public static void AddPrimitiveRecord(int i, PrimitiveRecord record)
+    {
+        int slot = PrimitiveTracker + i;
+        PrimitiveRecords[slot] = record;
+        PrimitiveTracker++;
+    }
+
+    
+    public static void AddMeshRecord(int i, MeshRecord record)
+    {
+        int slot = MeshTracker + i;
+        MeshRecords[slot] = record;
+        MeshTracker++;
+    }
+
+    public static void AddModelRecord(int i, ModelRecord record)
+    {
+        int slot = ModelTracker + i;
+        ModelRecords[slot] = record;
+        ModelTracker++;
+    }
+
+    public static ModelRecord GetModelRecord(int i)
+    {
+        return ModelRecords[i];
+    }
 
     public static void AddAsset(string assetName, Raylib_cs.Model handle, int indexToAdd, int[] chosenMats, bool isLevel)
     {

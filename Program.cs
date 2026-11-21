@@ -1,7 +1,10 @@
-﻿using Raylib_cs;
-using System.Numerics;
+﻿using System.Numerics;
 using System;
 using System.Diagnostics;
+
+using Silk.NET.Windowing;
+using Silk.NET.Maths;
+using Silk.NET.Input;
 
 
 class se3dEngine
@@ -23,22 +26,20 @@ class se3dEngine
        const string staticTransientAssets = "D:/Se3D/mainGLTFs/transient_static.glb"; // static transient assets
        const string dynamicTransientAssets = "D:/Se3D/mainGLTFs/transient_dynamic.glb"; // dynamic transient assets
        
-       /// 4x multisampling on geometry to remove some of the jagged lines, is a bit GPU-costly though
-       Raylib.SetConfigFlags(ConfigFlags.Msaa4xHint); 
+       IWindow window;
+       BufferContextSetup bufferSetup = new BufferContextSetup();
+       RenderBuffer renderBuffer;
+       Se3DRenderer Renderer;
 
-       Raylib.InitWindow(screenWidth, screenHeight, "Se3D Engine");
-       Raylib.SetWindowPosition(0, 35);
-       Raylib.SetTargetFPS(144);
+       Vector2 mouseDelta = Vector2.Zero;
 
        // creates the third person camera
        Vector3 cameraPos = new Vector3(-13.4f, 2.1f, -8.3f);
        Vector3 cameraRot = new Vector3(79.6f, 269.7f, 0.0f);
        float fov = 27.0f;
-
-       /// sets up camera
        ThirdPersonCamera TPCam = new ThirdPersonCamera(cameraPos, cameraRot, fov);
 
-       /// creating physics here for now
+        /// creating physics here for now
        Vector3 gravity = new Vector3(0.0f, -9.81f, 0.0f);
        PhysicsSettings physSettings = new PhysicsSettings(gravity);
 
@@ -47,106 +48,163 @@ class se3dEngine
 
        Se3DScriptManager scriptsManager = new Se3DScriptManager();
 
-       // sets default material ready
-       //Sets the plain white material as slot 0 in the _mats[] array in the MaterialManager
-       MaterialManager.InitializeDefaultMaterial();
-
-
-       try
+       WindowOptions options = WindowOptions.Default with 
        {
-           
+          Size = new Vector2D<int>(screenWidth, screenHeight),
+          Title = "Se3D Engine"
+       };
 
-           /// parses the TRANSIENT assets glbs
-           Se3DAssetParser.ParseGLB(staticTransientAssets, isLevel: false);
-           Se3DAssetParser.ParseGLB(dynamicTransientAssets, isLevel: false);
+       window = Window.Create(options);
 
-           /// parses the LEVEL assets glbs
-           Se3DAssetParser.ParseGLB(staticLevelAssets, isLevel: true);
-           Se3DAssetParser.ParseGLB(dynamicLevelAssets, isLevel: true);
-       }
-       catch (InvalidOperationException e)
+
+       void KeyDown(IKeyboard keyboard, Key key, int keyCode) 
        {
-            Console.Error.WriteLine($"[Se3D] Load failed: {e.Message}");
-            Environment.Exit(1);
-       }
-       catch (Exception ex)
-       {
-           Console.Error.WriteLine($"PARSE FAILED: " + ex);
-           Environment.Exit(1);
+          if (key == Key.Escape)
+          {
+               window.Close();
+          }
        }
 
-       Console.WriteLine($"Number of Materials: {MaterialManager._mats.Count(m => !m.Equals(default(Raylib_cs.Material)))}");
+       void OnMouseMove()
+       {    
+          mouseDelta += Input.GetMouseDelta(TPCam.GetSensitivity());
+       }
+
+       void OnLoad()
+       {
+          bufferSetup.WindowContextSetup(window);
+
+          /// allocates huge vertex and index buffers here upon creation
+          renderBuffer = new RenderBuffer(bufferSetup.gl, Se3DAlloc.VertexBufferAlloc, Se3DAlloc.IndexBufferAlloc);
+
+          SetupKeyboardInput();
+
+          SetupAssetParsing(renderBuffer);
+
+          /// fills our big master buffer with the data from when we parsed
+          renderBuffer.FillMasterVertexBuffer();
+          
+          /// Set up AFTER buffer has been allocated property in SetupAssetParsing()
+          Renderer = new Se3DRenderer(renderBuffer);
+
+          SetupMaterialsAndShaders();
+          SecureAssets();
+          SetupPhysicsShapes();
+          SetupGameScripts();
+       }
+
+       void OnUpdate(double deltaTime) /// CPU updates only, and anything that should be passed to the GPU (OnRender())
+       {
+          physicsWorld.Step((float)deltaTime);
+
+          // Updates the game logic scripts
+          scriptsManager.UpdateScripts((float)deltaTime);
+       }
+
+       void OnRender(double deltaTime) // GPU-updates only such as rendering, lighting, etc.
+       {
+          bufferSetup.Clear();
+          Renderer.Render(); /// DOES ALL RENDERING
+       }
+
+       void OnFrameBufferResize(Vector2D<int> newSize)
+       {
+          bufferSetup.FrameBufferResize(newSize); // scales up your objects accordingly and proportionally if your window resizes
+       }
+
+       void OnWindowClosing()
+       {
+          physicsWorld.Dispose();
+          bufferSetup.Dispose();
+       }
+
+       window.Load += OnLoad;
+       window.Update += OnUpdate;
+       window.Render += OnRender;
+       window.FramebufferResize += OnFrameBufferResize;
+       window.Closing += OnWindowClosing;
+
+       window.Run();
 
 
-       MaterialManager.LoadLightmapShaders(staticLightmapFS, staticLightmapVS); // LOAD LIGHTMAP SHADER
-       MaterialManager.LoadLevelLightmap(lvlLightmapImage); // LOAD the level lightmap
-       //MaterialManager.ApplyStaticLightmapToModels(); // Apply lightmap
-
-       MaterialManager.LoadInstanceShader(instanceShaderVS);
-       MaterialManager.ApplyInstanceShader();
-
-       AssetManager.SecureAssetLookup(); /// Secure asset lookup to frozen dictionary
-
-        /// For now, here, it sets up the physics shapes but this will be put elsewhere or change later
-       Se3DPhysicsShapes.SetupPhysicsShapes(physicsWorld); 
-
-       Se3DSystems gameSystems = new Se3DSystems {PhysicsWorld = physicsWorld, Camera = TPCam};
        
-       // Loads the Se3D game logic scripts, also passes in the physiscs world created here so game scripts can access it
-       scriptsManager.LoadScripts(gameSystems);
-
-       // runs the void Start functions in the Se3D game logic scripts
-       scriptsManager.StartScripts();
-
-      
-
-       Console.WriteLine($"Dynamic FREE Pool: {string.Join(", ", ModelEntityManager.TraDynModelPool.DynFreeIndices)}");
-       
-       while (!Raylib.WindowShouldClose())
+       void SetupAssetParsing(RenderBuffer renderBuffer)
        {
-            float deltaTime = Raylib.GetFrameTime();
-            Raylib.BeginDrawing();
-            Raylib.ClearBackground(Color.Gray);
-           
-            Raylib.BeginMode3D(TPCam.camera);
+          
             
-                //Raylib.DrawGrid(20, 1.0f);
+          try
+          {
+               /// parses the TRANSIENT assets glbs
+               Se3DAssetParser.ParseGLB(renderBuffer, staticTransientAssets, isLevel: false);
+               Se3DAssetParser.ParseGLB(renderBuffer, dynamicTransientAssets, isLevel: false);
 
-                //Raylib.UpdateCamera(ref TPCam.camera, CameraMode.Custom);
+               /// parses the LEVEL assets glbs
+               Se3DAssetParser.ParseGLB(renderBuffer, staticLevelAssets, isLevel: true);
+               Se3DAssetParser.ParseGLB(renderBuffer, dynamicLevelAssets, isLevel: true);
+          }
+          catch (InvalidOperationException e)
+          {
+               Console.Error.WriteLine($"[Se3D] Load failed: {e.Message}");
+               Environment.Exit(1);
+          }
+          catch (Exception ex)
+          {
+               Console.Error.WriteLine($"PARSE FAILED: " + ex);
+               Environment.Exit(1);
+          }
 
-                /// LATER call step here, and ALWAYS BEFORE IT UPDATES THE SCRIPTS TO AVOID INTERFERENCE
-                /// Handles syncing the asset transforms to the physics already
-                physicsWorld.Step(deltaTime);
-
-                // Updates the game logic scripts
-                scriptsManager.UpdateScripts(deltaTime);
-                
-                long bytesBeforePrint = GC.GetAllocatedBytesForCurrentThread(); 
-
-                //// RENDERS the regular model pools
-                Se3DRendering.RenderModelPools();
-
-                /// RENDERS the instanced model pools
-                Se3DRendering.RenderInstancedModelPools();
-
-                //long allocatedThisFrame = GC.GetAllocatedBytesForCurrentThread() - bytesBeforePrint;
-                //Console.WriteLine($"Engine Leaked: {allocatedThisFrame} bytes");
-                           
-            Raylib.EndMode3D();
-
-            Raylib.DrawFPS(10,10);
-            Raylib.EndDrawing();
-            
        }
 
-       physicsWorld.Dispose();
-       Raylib.CloseWindow();
+       void SetupKeyboardInput()
+       {
+          IInputContext inputContext = window.CreateInput();
+          for(int i = 0; i < inputContext.Keyboards.Count; i++)
+          {
+               inputContext.Keyboards[i].KeyDown += KeyDown;
+          }  
+
+          Se3DInput.SetupInput();
+
+          for(int i = 0; i < inputContext.Mice.Count; i++)
+          {
+               inputContext.Mice[i].Cursor.CursorMode = CursorMode.Raw;
+               inputContext.Mice[i].MouseMove += OnMouseMove;
+          }  
+       }
+
+       void SetupMaterialsAndShaders()
+       {
+          // sets default material ready
+          //Sets the plain white material as slot 0 in the _mats[] array in the MaterialManager
+          MaterialManager.InitializeDefaultMaterial();
+          MaterialManager.LoadLightmapShaders(staticLightmapFS, staticLightmapVS); // LOAD LIGHTMAP SHADER
+          MaterialManager.LoadLevelLightmap(lvlLightmapImage); // LOAD the level lightmap
+          //MaterialManager.ApplyStaticLightmapToModels(); // Apply lightmap
+
+          MaterialManager.LoadInstanceShader(instanceShaderVS);
+          MaterialManager.ApplyInstanceShader();
+       }
+
+       void SecureAssets()
+       {
+          AssetManager.SecureAssetLookup(); /// Secure asset lookup to frozen dictionary
+       }
+
+       void SetupPhysicsShapes()
+       {
+          /// For now, here, it sets up the physics shapes but this will be put elsewhere or change later
+          Se3DPhysicsShapes.SetupPhysicsShapes(physicsWorld); 
+       }
+
+       void SetupGameScripts()
+       {
+          Se3DSystems gameSystems = new Se3DSystems {PhysicsWorld = physicsWorld, Camera = TPCam};
+          // Loads the Se3D game logic scripts, also passes in the physiscs world created here so game scripts can access it
+          scriptsManager.LoadScripts(gameSystems);
+
+          // runs the void Start functions in the Se3D game logic scripts
+          scriptsManager.StartScripts();
+       }
 
     }
-
-
-    
-
-
-
 }

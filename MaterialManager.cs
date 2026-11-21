@@ -7,8 +7,8 @@ public static class MaterialManager
     public static Texture2D levelLightmap;
     public static bool hasLightmapImage;
 
-    public static Shader lightmapShader;
-    public static Shader instanceShader;
+    public static SilkShader lightmapShader; // new shader class we made
+    public static SilkShader instanceShader;
 
 
     public static bool hasLightmapShader;
@@ -78,16 +78,11 @@ public static class MaterialManager
         }
     }
 
-    public static unsafe void LoadLightmapShaders(string fShaderPath, string vShaderPath)
+    public static unsafe void LoadLightmapShaders(GL gl, string fShaderPath, string vShaderPath)
     {
         if(File.Exists(fShaderPath) && File.Exists(vShaderPath))
         {
-            lightmapShader = Raylib.LoadShader(vShaderPath, fShaderPath);
-
-            /// Finds its location. Height is texture6, meaning Raylib needs its manual location otherwise it will multiply the albedo on top of itself as if it were the lightmap. which is incorrect.
-            /// it finds the location automatically for textures 0, 1, 2, but it needs the manual pointer location for texture 6, which is the height channel
-            lightmapShader.Locs[(int)ShaderLocationIndex.MapHeight] = Raylib.GetShaderLocation(lightmapShader, "texture6"); 
-            hasLightmapShader = true;
+            lightmapShader = new SilkShader(gl, vShaderPath, fShaderPath);
         }
     }
 

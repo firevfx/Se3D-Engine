@@ -3,7 +3,7 @@ using Raylib_cs;
 
 public class ThirdPersonCamera
 {
-    public Camera3D camera;
+    public Camera camera;
     const float sensitivity = 0.01f;
     public float pitch;
     public float yaw;
@@ -14,15 +14,20 @@ public class ThirdPersonCamera
         camera = SetupCamera(pos, rot, fovY);
     }
 
-    public Camera3D SetupCamera(Vector3 pos, Vector3 rot, float fovY)
+    public Camera SetupCamera(Vector3 pos, Vector3 rot, float fovY)
     {
-        Camera3D camera = new Camera3D();
+        Camera camera = new Camera();
         camera.Position = pos;
         camera.Target = SetupCameraTarget(pos, rot);
         camera.Up = new Vector3(0.0f, 1.0f, 0.0f);
         camera.FovY = fovY;
         camera.Projection = CameraProjection.Perspective;
         return camera;
+    }
+
+    public float GetSensitivity()
+    {
+        return sensitivity;
     }
 
     public Vector3 SetupCameraTarget(Vector3 pos, Vector3 rot)
@@ -49,7 +54,7 @@ public class ThirdPersonCamera
 
     public void Update(Vector3 target)
     {
-        Vector2 delta = Raylib.GetMouseDelta();
+        Vector2 delta = Input.GetMouseDelta();
         yaw -= delta.X * sensitivity;
         /// Clamps the pitch 
         pitch = Math.Clamp(pitch - delta.Y * sensitivity, -1.4f, 0.1f);

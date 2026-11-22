@@ -1,23 +1,33 @@
 using System.Numerics;
 using Silk.NET.OpenGL;
+using System.Runtime.InteropServices;
 
-public class ShaderManager()
+public static class ShaderManager
 {
-    private GL gl;
+    public static GL gl;
 
-    public SilkShader lightmapShader; // new shader class we made
-    public SilkShader instanceShader;
+    public static SilkShader lightmapShader; // new shader class we made
+    public static SilkShader instanceShader;
+    public static SilkShader RenderShader;
 
-    public bool hasLightmapShader;
-    public bool hasInstanceShader;
+    public static bool hasLightmapShader;
+    public static bool hasInstanceShader;
+    public static bool hasRenderShader;
 
-    public ShaderManager(GL _gl)
+    public static void LoadRenderShader(string VS, string FS)
     {
-        gl = _gl;
+        if(File.Exists(VS) && File.Exists(FS))
+        {
+            RenderShader = new SilkShader(gl, VS, FS);
+            hasRenderShader = true;
+        }
+        else
+        {
+            Console.WriteLine("Shaders don't exist");
+        }
     }
 
-    
-    public void LoadLightmapShaders(string fShaderPath, string vShaderPath)
+    public static void LoadLightmapShaders(string fShaderPath, string vShaderPath)
     {
         if(File.Exists(fShaderPath) && File.Exists(vShaderPath))
         {
@@ -28,8 +38,35 @@ public class ShaderManager()
 
     public static unsafe void LoadInstanceShader(string instanceShaderPath)
     {
-        instanceShader = new SilkShader(instanceShaderPath, null) // does not take a fragment shader
-        hasInstanceShader = true;
+        if(File.Exists(instanceShaderPath))
+        {
+            instanceShader = new SilkShader(gl, instanceShaderPath, null); // does not take a fragment shader
+            hasInstanceShader = true;
+        }
+        
+    }
+
+    public static unsafe void SetUniform(uint handle, string name, float value)
+    {
+        int location = gl.GetUniformLocation(handle, name);
+        if(location == -1) throw new Exception($"{name} uniform not found on this shader handle {handle}");
+        gl.Uniform1(location, value);
+    }
+
+    public static unsafe void SetUniform(uint handle, string name, Vector3 value)
+    {
+        int location = gl.GetUniformLocation(handle, name);
+        if(location == -1) throw new Exception($"{name} uniform not found on this shader handle {handle}");
+        gl.Uniform3(location, value.X, value.Y, value.Z);
+
+    }
+
+    public static unsafe void SetUniform(uint handle, string name, Matrix4x4 value)
+    {
+        int location = gl.GetUniformLocation(handle, name);
+        if(location == -1) throw new Exception($"{name} uniform not found on this shader handle {handle}");
+        ReadOnlySpan<float> valueSpan = MemoryMarshal.CreateReadOnlySpan(ref value.M11, 16); /// treats the 16 floats as a continuous, unbroken list
+        gl.UniformMatrix4(location, false, valueSpan);
     }
 
 

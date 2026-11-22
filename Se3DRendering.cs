@@ -12,7 +12,7 @@ public class Se3DRenderer
     public void Render(RenderBuffer renderBuffer)
     {
         RenderModelPools();
-        RenderInstancedModelPools();
+        //RenderInstancedModelPools();
     }
      
     public void RenderModelPools()
@@ -23,7 +23,7 @@ public class Se3DRenderer
         Se3DPoolComponent<int> lvlDynActiveInd = new Se3DPoolComponent<int>(ModelEntityManager.LvlDynModelPool.Pool.ActiveIndices);
         Se3DPoolComponent<int> traStcActiveInd = new Se3DPoolComponent<int>(ModelEntityManager.TraStcModelPool.Pool.ActiveIndices);
         Se3DPoolComponent<int> traDynActiveInd = new Se3DPoolComponent<int>(ModelEntityManager.TraDynModelPool.Pool.ActiveIndices);
-        Se3DPoolComponent<Raylib_cs.Model> Handles = new Se3DPoolComponent<Raylib_cs.Model>(AssetManager.handles);
+        Se3DPoolComponent<MeshRecord> MeshRecords = new Se3DPoolComponent<MeshRecord>(AssetManager.MeshRecords);
         Se3DPoolComponent<LevelEntity<ModelEntity>> levelModels = new Se3DPoolComponent<LevelEntity<ModelEntity>>(ModelEntityManager.LevelModels); 
         Se3DPoolComponent<TransientEntity<ModelEntity>> transientModels = new Se3DPoolComponent<TransientEntity<ModelEntity>>(ModelEntityManager.TransientModels); 
 
@@ -32,7 +32,7 @@ public class Se3DRenderer
         {
             int index = lvlStcActiveInd[i];
             ref readonly var stcLvlStruct = ref ModelEntityManager.GetLevelModelEntity(index);
-            ref readonly Raylib_cs.Model assetHandle = ref Handles[stcLvlStruct.AssetIndex];
+            ref readonly MeshRecord assetHandle = ref MeshRecords[stcLvlStruct.AssetIndex];
             Se3DDrawModel(renderBuffer.gl, assetHandle, stcLvlStruct.transformMatrix);
         }
 
@@ -41,7 +41,7 @@ public class Se3DRenderer
         {
             int index = lvlDynActiveInd[i];
             ref readonly var dynLvlStruct = ref ModelEntityManager.GetLevelModelEntity(index);
-            ref readonly Raylib_cs.Model assetHandle = ref Handles[dynLvlStruct.AssetIndex];
+            ref readonly MeshRecord assetHandle = ref MeshRecords[dynLvlStruct.AssetIndex];
             Se3DDrawModel(renderBuffer.gl, assetHandle, dynLvlStruct.transformMatrix);
         }
 
@@ -50,7 +50,7 @@ public class Se3DRenderer
         {
             int index = traStcActiveInd[i];
             ref readonly var stcTraStruct = ref ModelEntityManager.GetTransientModelEntity(index);
-            ref readonly Raylib_cs.Model assetHandle = ref Handles[stcTraStruct.AssetIndex];
+            ref readonly MeshRecord assetHandle = ref MeshRecords[stcTraStruct.AssetIndex];
             Se3DDrawModel(renderBuffer.gl, assetHandle, stcTraStruct.transformMatrix);
         }
 
@@ -59,7 +59,7 @@ public class Se3DRenderer
         {
             int index = traDynActiveInd[i];
             ref readonly var dynTraStruct = ref ModelEntityManager.GetTransientModelEntity(index);
-            ref readonly Raylib_cs.Model assetHandle = ref Handles[dynTraStruct.AssetIndex];
+            ref readonly MeshRecord assetHandle = ref MeshRecords[dynTraStruct.AssetIndex];
             Se3DDrawModel(renderBuffer.gl, assetHandle, dynTraStruct.transformMatrix);
         }
     }
@@ -68,18 +68,18 @@ public class Se3DRenderer
     {
         ///!!!!!
         //// Creates the optimized regular INSTANCED MODEL pool arrays, provides no out of bounds check and makes reading it much faster.
-        Se3DPoolComponent<Raylib_cs.Model> Handles = new Se3DPoolComponent<Raylib_cs.Model>(AssetManager.handles);
         Se3DPoolComponent<LevelEntity<InstancedModelEntity>> levelInstModels = new Se3DPoolComponent<LevelEntity<InstancedModelEntity>>(InstancedEntityManager.LevelInstModels); 
         Se3DPoolComponent<TransientEntity<InstancedModelEntity>> transientInstModels = new Se3DPoolComponent<TransientEntity<InstancedModelEntity>>(InstancedEntityManager.TransientInstModels);
         Se3DPoolComponent<int> lvlStcInstActiveInd = new Se3DPoolComponent<int>(InstancedEntityManager.LvlStcInstModelPool.Pool.ActiveIndices);
         Se3DPoolComponent<int> traStcInstActiveInd = new Se3DPoolComponent<int>(InstancedEntityManager.TraStcInstModelPool.Pool.ActiveIndices);
+        Se3DPoolComponent<MeshRecord> MeshRecords = new Se3DPoolComponent<MeshRecord>(AssetManager.MeshRecords);
 
         int lvlStcInstCutoff = Math.Min(InstancedEntityManager.LvlStcInstModelPool.Pool.ActiveCountCutoff, lvlStcInstActiveInd.Length);
         for(int i = 0; i < lvlStcInstCutoff; i++)
         {
             int index = lvlStcInstActiveInd[i];
             ref readonly var stcLvlInstStruct = ref InstancedEntityManager.GetInstLevelModelEntity(index);
-            ref readonly Raylib_cs.Model assetHandle = ref Handles[stcLvlInstStruct.AssetIndex];
+            ref readonly MeshRecord assetHandle = ref MeshRecords[stcLvlInstStruct.AssetIndex];
             var transformMatrices = stcLvlInstStruct.transformMatrices;
             Se3DDrawModelInstanced(renderBuffer.gl, assetHandle, transformMatrices, transformMatrices.Length);
         }
@@ -89,7 +89,7 @@ public class Se3DRenderer
         {
             int index = traStcInstActiveInd[i];
             ref readonly var traStcInstStruct = ref InstancedEntityManager.GetInstTransientModelEntity(index);
-            ref readonly Raylib_cs.Model assetHandle = ref Handles[traStcInstStruct.AssetIndex];
+            ref readonly MeshRecord assetHandle = ref MeshRecords[traStcInstStruct.AssetIndex];
             int instCount = traStcInstStruct.Count;
             var transformMatrices = traStcInstStruct.transformMatrices;
             Se3DDrawModelInstanced(renderBuffer.gl, assetHandle, transformMatrices, instCount);
@@ -98,34 +98,30 @@ public class Se3DRenderer
 
     }
 
-    public unsafe void Se3DDrawModel(GL gl, Raylib_cs.Model model, Matrix4x4 transformMatrix)
+    public unsafe void Se3DDrawModel(GL gl, MeshRecord mesh, Matrix4x4 transformMatrix)
     {
-        Matrix4x4 transposedMatrix = Matrix4x4.Transpose(transformMatrix);
-        for(int i = 0; i < model.MeshCount; i++)
+        Se3DPoolComponent<PrimitiveRecord> primRecords = new Se3DPoolComponent<PrimitiveRecord>(AssetManager.PrimitiveRecords);
+        SilkShader shader = ShaderManager.RenderShader;
+        shader.Use();
+        ShaderManager.SetUniform(shader.shaderProgramHandle, "model", transformMatrix);
+        gl.BindVertexArray(renderBuffer.vao);
+        for(int i = mesh.PrimitiveStart; i < mesh.PrimitiveStart + mesh.PrimitiveCount; i++)
         {
-            int localMaterialSlot = model.MeshMaterial[i];
-            Raylib.DrawMesh(
-                model.Meshes[i],
-                model.Materials[localMaterialSlot],
-                transposedMatrix
+            var record = primRecords[i];
+            gl.DrawElementsBaseVertex(
+                PrimitiveType.Triangles, 
+                record.IndexCount, 
+                DrawElementsType.UnsignedInt, 
+                (void*)(record.IndexStart * sizeof(uint)),
+                record.VertexStart
             );
+
         }
     }
 
-    public unsafe void Se3DDrawModelInstanced(GL gl, Raylib_cs.Model model, Matrix4x4[] transformMatrices, int count)
+    public unsafe void Se3DDrawModelInstanced(GL gl, MeshRecord model, Matrix4x4[] transformMatrices, int count)
     {
-        //// NOTE: Matrices were transposed beforehand when the instances were set up in the parsing,
-        /// so no transposing is needed here.
-        for(int i = 0; i < model.MeshCount; i++)
-        {
-            int localMaterialSlot = model.MeshMaterial[i];
-            Raylib.DrawMeshInstanced(
-                model.Meshes[i], // mesh
-                model.Materials[localMaterialSlot], /// material
-                transformMatrices,
-                count
-            );
-        }
+        
     }
 }
 

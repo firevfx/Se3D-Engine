@@ -7,7 +7,7 @@ using Silk.NET.OpenGL;
 
 public class SilkShader : IDisposable
 {
-    private uint shaderProgramHandle;
+    public uint shaderProgramHandle { get; private set; }
     private GL gl;
 
     public void Dispose() => gl.DeleteProgram(shaderProgramHandle);
@@ -58,7 +58,7 @@ public class SilkShader : IDisposable
         string infolog = gl.GetShaderInfoLog(handle);
         if(!string.IsNullOrWhiteSpace(infolog)) // checks if its NOT null, meaning it has an error
         {
-            throw new Exception($"Error compiling SilkShader of type {type}, failed due to {infolog}")
+            throw new Exception($"Error compiling SilkShader of type {type}, failed due to {infolog}");
         }
         return handle;
 
@@ -72,32 +72,11 @@ public class SilkShader : IDisposable
         string infolog = gl.GetShaderInfoLog(handle);
         if(!string.IsNullOrWhiteSpace(infolog)) // checks if its NOT null, meaning it has an error
         {
-            throw new Exception($"Error compiling SilkShader of type {type}, failed due to {infolog}")
+            throw new Exception($"Error compiling SilkShader of type {type}, failed due to {infolog}");
         }
         return handle;
     }
 
-    public unsafe void SetUniform(string name, float value)
-    {
-        int location = gl.GetUniformLocation(shaderProgramHandle, name);
-        if(location == -1) throw new Exception($"{name} uniform not found on this shader handle {shaderProgramHandle}");
-        gl.Uniform1(location, value);
-    }
-
-    public unsafe void SetUniform(string name, Vector3 value)
-    {
-        int location = gl.GetUniformLocation(shaderProgramHandle, name);
-        if(location == -1) throw new Exception($"{name} uniform not found on this shader handle {shaderProgramHandle}");
-        gl.Uniform3(location, value.X, value.Y, value.Z);
-
-    }
-
-    public unsafe void SetUniform(string name, Matrix4x4 value)
-    {
-        int location = gl.GetUniformLocation(shaderProgramHandle, name);
-        if(location == -1) throw new Exception($"{name} uniform not found on this shader handle {shaderProgramHandle}");
-        ReadOnlySpan<float> valueSpan = MemoryMarshal.CreateReadOnlySpan(ref value.M11, 16); /// treats the 16 floats as a continuous, unbroken list
-        gl.UniformMatrix4(location, false, valueSpan);
-    }
+   
  
 }

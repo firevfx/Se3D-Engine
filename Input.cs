@@ -2,37 +2,67 @@ using Silk.NET.Input;
 using System.Numerics;
 
 
-internal static class Se3DInput
+public static class Se3DInput
 {
-    static double lastX;
-    static double lastY;
+    public static double lastX;
+    public static double lastY;
 
-    static bool firstMouse;
-    static float sensitivity;
+    public static double currentX;
+    public static double currentY;
 
-    internal static void SetupInput(float sens)
+    public static bool firstMouse;
+
+    public static IInputContext inputContext;
+
+    internal static void SetupInput(IInputContext _inputContext)
     {
         firstMouse = true;
-        sensitivity = sens;
+        inputContext = _inputContext;
     }
-    
-    
-    internal static Vector2 GetMouseDelta(double xPos, double yPos)
+
+    internal static Vector2 GetMouseDelta(double xPos, double yPos, float sensitivity)
     {
+        currentX = xPos;
+        currentY = yPos;
         if(firstMouse) /// To prevent snapping if the mouse first touches the window.
         {
-            lastX = xPos;
-            lastY = yPos;
+            lastX = currentX;
+            lastY = currentY;
             firstMouse = false;
         }
 
-        float xOffset = (float)(xPos - lastX);
-        float yOffset = (float)(yPos - lastY);
-        lastX = xPos;
-        lastY = yPos;
+        float xOffset = (float)(currentX - lastX);
+        float yOffset = (float)(currentY - lastY);
+        lastX = currentX;
+        lastY = currentY; 
 
         xOffset *= sensitivity;
         yOffset *= sensitivity;
+
         return new Vector2(xOffset, yOffset);
+    }
+    
+    
+    public static Vector2 GetMouseDelta()
+    {
+        if(firstMouse) /// To prevent snapping if the mouse first touches the window.
+        {
+            lastX = currentX;
+            lastY = currentY;
+            firstMouse = false;
+        }
+
+        float xOffset = (float)(currentX - lastX);
+        float yOffset = (float)(currentY - lastY);
+        lastX = currentX;
+        lastY = currentY; 
+
+        return new Vector2(xOffset, yOffset);
+    }
+
+
+    public static bool IsKeyDown(Key key)
+    {
+        return inputContext.Keyboards != null && inputContext.Keyboards[0].IsKeyPressed(key);
     }
 }

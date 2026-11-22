@@ -1,6 +1,6 @@
 ﻿using System.Numerics;
 using System;
-using Raylib_cs;
+using Silk.NET.Input;
 
 public class SpawnTest : Se3DScript
 {
@@ -35,7 +35,7 @@ public class SpawnTest : Se3DScript
             Vector3 bodyVelocity = Physics.GetVelocity(in cubeCollider);
             bool isMidair = bodyVelocity.Y < -0.5f;
             
-            Camera3D camera = Camera.TPCam.camera;
+            Camera camera = Camera.TPCam.camera;
             Vector3 flatForward = Camera.GetNormalizedForward();
             Quaternion target = GetDirectionQuat(flatForward);
 
@@ -50,16 +50,16 @@ public class SpawnTest : Se3DScript
             
             if(!isMidair)
             {
-                if(Raylib.IsKeyDown(KeyboardKey.W)) dir += fwd;
-                if(Raylib.IsKeyDown(KeyboardKey.S)) dir -= fwd;
-                if(Raylib.IsKeyDown(KeyboardKey.D)) dir += right;
-                if(Raylib.IsKeyDown(KeyboardKey.A)) dir -= right;
+                if(Se3DInput.IsKeyDown(Key.W)) dir += fwd;
+                if(Se3DInput.IsKeyDown(Key.S)) dir -= fwd;
+                if(Se3DInput.IsKeyDown(Key.D)) dir += right;
+                if(Se3DInput.IsKeyDown(Key.A)) dir -= right;
 
                 Vector3 velocity = dir == Vector3.Zero ? Vector3.Zero : Vector3.Normalize(dir) * speed;
 
                 Physics.SetVelocity(in cubeCollider, velocity);
             }
-        }    
+        }      
         Camera.Update(cube.Position);     
     }
 

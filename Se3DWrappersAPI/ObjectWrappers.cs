@@ -66,30 +66,13 @@ public struct Se3DObject
 
     public unsafe void Unload()
     {
-        Raylib_cs.Model model = AssetManager.handles[AssetIndex];
-        if (model.Meshes == null) return;
-
-        AssetManager.handles[AssetIndex] = default;
-
-        for (int i = 0; i < model.MeshCount; i++)
-        {
-            model.Meshes[i].Indices = null;       // make raylib forget the array
-            Raylib.UnloadMesh(model.Meshes[i]);   // free the GPU buffers
-        }
-        Raylib.MemFree(model.Meshes);
-        Raylib.MemFree(model.Materials);
-        Raylib.MemFree(model.MeshMaterial);
+       
 
     }
 
     public unsafe void ChangeMaterial(int materialIndex, int materialSlot)
     {
         if(isStale()) return;
-        if (materialIndex < 0 || materialIndex >= MaterialManager.MaterialAlloc) return;
-        Raylib_cs.Model model = AssetManager.handles[AssetIndex];
-        if (materialSlot < 0 || materialSlot >= model.MaterialCount) return;
-        model.Materials[materialSlot] = MaterialManager._mats[materialIndex];
-        //AssetManager.assetMatSlots.Transient[masterInd][materialSlot] = materialIndex;
         
     }
 
@@ -188,10 +171,6 @@ public class ObjectWrappers
 {
     private Se3DObject Assign(Vector3 pos, Quaternion rot, Vector3 scale, ref AssetProperties props, int assetInd)
     {
-        Raylib_cs.Model model = AssetManager.handles[assetInd];
-        if (model.MeshCount == 0)
-            throw new InvalidOperationException(
-                $"Cannot spawn '{AssetManager.assetNames[assetInd]}': the asset is unloaded.");
         Matrix4x4 matrix = Conversions.ConvertToMatrix(pos, rot, scale);
         int freeStructSlot;
         if(props.mobility == EntityMobility.Static)

@@ -1,5 +1,4 @@
 using System.Numerics;
-using Raylib_cs;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 
@@ -23,8 +22,6 @@ public static class AssetManager
 
     private static Dictionary<string, int> assetNameSlotsTemp = new Dictionary<string, int>();
 
-    public static Raylib_cs.Model[] handles = new Raylib_cs.Model[Se3DAlloc.LevelModelAlloc + Se3DAlloc.TransientModelAlloc];
-
     public static string[] assetNames = new string[Se3DAlloc.LevelModelAlloc + Se3DAlloc.TransientModelAlloc];
     
     public static AssetProperties[] assetProps = new AssetProperties[Se3DAlloc.LevelModelAlloc + Se3DAlloc.TransientModelAlloc];
@@ -38,48 +35,34 @@ public static class AssetManager
 
 
 
-    private static PrimitiveRecord[] PrimitiveRecords = new PrimitiveRecord[500000];
-    private static MeshRecord[] MeshRecords = new MeshRecord[500000];
-    public static ModelRecord[] ModelRecords = new ModelRecord[500000];
+    public static PrimitiveRecord[] PrimitiveRecords = new PrimitiveRecord[Se3DAlloc.LevelModelAlloc + Se3DAlloc.TransientModelAlloc];
+    public static MeshRecord[] MeshRecords = new MeshRecord[Se3DAlloc.LevelModelAlloc + Se3DAlloc.TransientModelAlloc];
 
     public static int PrimitiveTracker = 0;
     public static int MeshTracker = 0;
-    public static int ModelTracker = 0;
 
-    public static void AddPrimitiveRecord(int i, PrimitiveRecord record)
+    public static void AddPrimitiveRecord(PrimitiveRecord record)
     {
-        int slot = PrimitiveTracker + i;
-        PrimitiveRecords[slot] = record;
+        PrimitiveRecords[PrimitiveTracker] = record;
         PrimitiveTracker++;
     }
 
     
-    public static void AddMeshRecord(int i, MeshRecord record)
+    public static void AddMeshRecord(MeshRecord record)
     {
-        int slot = MeshTracker + i;
-        MeshRecords[slot] = record;
+        MeshRecords[MeshTracker] = record;
         MeshTracker++;
     }
 
-    public static void AddModelRecord(int i, ModelRecord record)
+    public static MeshRecord GetMeshRecord(int i)
     {
-        int slot = ModelTracker + i;
-        ModelRecords[slot] = record;
-        ModelTracker++;
+        return MeshRecords[i];
     }
 
-    public static ModelRecord GetModelRecord(int i)
-    {
-        return ModelRecords[i];
-    }
-
-    public static void AddAsset(string assetName, Raylib_cs.Model handle, int indexToAdd, int[] chosenMats, bool isLevel)
+    public static void AddAssetInfo(string assetName, int indexToAdd, int[] chosenMats, bool isLevel)
     {
 
         assetNameSlotsTemp.Add(assetName, indexToAdd);
-
-        
-        handles[indexToAdd] = handle;
 
         assetNames[indexToAdd] = assetName;
 
@@ -88,8 +71,6 @@ public static class AssetManager
             LevelAssetCounter++;
         else
             TransientAssetCounter++;
-        
-
     }
 
     public static void AddCustomProps(AssetProperties props, int index)

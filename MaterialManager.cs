@@ -1,17 +1,11 @@
 using System.Numerics;
-using Raylib_cs;
-
 
 public static class MaterialManager
 {
     public static Texture2D levelLightmap;
     public static bool hasLightmapImage;
 
-    public static SilkShader lightmapShader; // new shader class we made
-    public static SilkShader instanceShader;
-
-
-    public static bool hasLightmapShader;
+    
 
     public const int MaterialAlloc = 100;
 
@@ -78,52 +72,6 @@ public static class MaterialManager
         }
     }
 
-    public static unsafe void LoadLightmapShaders(GL gl, string fShaderPath, string vShaderPath)
-    {
-        if(File.Exists(fShaderPath) && File.Exists(vShaderPath))
-        {
-            lightmapShader = new SilkShader(gl, vShaderPath, fShaderPath);
-        }
-    }
-
-    public static unsafe void ApplyStaticLightmapToModels()
-    {
-        if (!hasLightmapImage || !hasLightmapShader) return;
-        Se3DPoolComponent<int> lvlStcActiveInd = new Se3DPoolComponent<int>(ModelEntityManager.LvlStcModelPool.Pool.ActiveIndices);
-        Se3DPoolComponent<LevelEntity<ModelEntity>> levelModels = new Se3DPoolComponent<LevelEntity<ModelEntity>>(ModelEntityManager.LevelModels);
-        for(int i = 0; i < ModelEntityManager.LvlStcModelPool.Pool.ActiveCountCutoff; i++)
-        {
-            int structIdx = lvlStcActiveInd[i];
-            int assetIdx = levelModels[structIdx].Base.AssetIndex;
-            Raylib_cs.Model lvlStcModel = AssetManager.handles[assetIdx];
-            for(int m = 0; m < lvlStcModel.MaterialCount; m++)
-            {
-                lvlStcModel.Materials[m].Shader = lightmapShader;
-                Raylib.SetMaterialTexture(ref lvlStcModel.Materials[m], LightmapMap, levelLightmap);
-            }  
-        }
-
-    }
-
-    public static unsafe void LoadInstanceShader(string instanceShaderPath)
-    {
-        instanceShader = Raylib.LoadShader(instanceShaderPath, null); // null is Raylib's default fragment shader
-        instanceShader.Locs[(int)ShaderLocationIndex.MatrixModel] = Raylib.GetShaderLocationAttrib(instanceShader, "instanceTransform");
-    }
-
-    public static unsafe void ApplyInstanceShader()
-    {
-        Se3DPoolComponent<LevelEntity<InstancedModelEntity>> levelInstModels = new Se3DPoolComponent<LevelEntity<InstancedModelEntity>>(InstancedEntityManager.LevelInstModels); 
-        Se3DPoolComponent<TransientEntity<InstancedModelEntity>> transientInstModels = new Se3DPoolComponent<TransientEntity<InstancedModelEntity>>(InstancedEntityManager.TransientInstModels);
-        for (int i = 0; i < InstancedEntityManager.LvlStcInstModelPool.Pool.ActiveCountCutoff; i++)
-        {
-            int index = InstancedEntityManager.LvlStcInstModelPool.Pool.ActiveIndices[i];
-            int assetIdx = levelInstModels[index].Base.AssetIndex;
-            Raylib_cs.Model model = AssetManager.handles[assetIdx];
-            for (int s = 0; s < model.MaterialCount; s++)
-                model.Materials[s].Shader = instanceShader;
-        }
-    }
 
 
 }

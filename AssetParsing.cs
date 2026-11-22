@@ -1,7 +1,6 @@
 using SharpGLTF.Schema2;
 using System.Numerics;
 using System.Collections.Generic;
-using Raylib_cs;
 using System.Text.Json;
 using System.Linq;
 using System.Runtime.InteropServices;
@@ -10,12 +9,13 @@ using System.Runtime.InteropServices;
 public static class Se3DAssetParser
 { 
     
-    public static unsafe (Raylib_cs.Model, int[], Vector3, Vector3) ParseModel(RenderBuffer renderBuffer, SharpGLTF.Schema2.Mesh glbMesh, EntityMobility mobility)
+    public static unsafe (MeshRecord, int[], Vector3, Vector3) ParseMesh(RenderBuffer renderBuffer, SharpGLTF.Schema2.Mesh glbMesh, EntityMobility mobility)
     {
-        List<Raylib_cs.Mesh> meshes = new List<Raylib_cs.Mesh>();
         List<int> materialsIndDistinct = new List<int>();
         List<int> materialsIndRaw = new List<int>();
         List<Raylib_cs.Material> rawMats = new List<Raylib_cs.Material>();
+        
+        int previousPrimTracker = AssetManager.PrimitiveTracker;
 
         int primCount = glbMesh.Primitives.Count;
 
@@ -45,23 +45,23 @@ public static class Se3DAssetParser
                 totalMax = Vector3.Max(totalMax, positions[i]);
             }
 
-            IList<Vector2> uv0; // was null before but to remove warning
+            IList<Vector2> uv0 = null;
             if (meshUV0Accessor != null) uv0 = meshUV0Accessor.AsVector2Array();
 
-            IList<Vector2> uv1; // was null before but to remove warning
+            IList<Vector2> uv1 = null;
             if (meshUV1Accessor != null) uv1 = meshUV1Accessor.AsVector2Array();
 
             IList<Vector3> normals = meshNormalAccessor.AsVector3Array();
 
             int vertexCount = positions.Count;
 
-            for(int i = 0; i < vertex.Count; i++)
+            for(int i = 0; i < vertexCount; i++)
             {
                 Vertex vertex = new Vertex {
                     Position = positions[i],
                     Normal = normals[i],
-                    Texcoords0 = uv0 != null ? uv0[i] : Vector2.Zero,
-                    Texcoords1 = uv1 != null ? uv1[i] : Vector2.Zero
+                    TexCoords0 = uv0 != null ? uv0[i] : Vector2.Zero,
+                    TexCoords1 = uv1 != null ? uv1[i] : Vector2.Zero
                 };
                 renderBuffer.AddVertexToBuffer(i, vertex);
             }
@@ -125,46 +125,14 @@ public static class Se3DAssetParser
             int freeMatSlot = MaterialParsing.ParseAndSetupMaterial(primitive); // PARSES the material for this primitive
             Raylib_cs.Material primMat = MaterialManager._mats[0]; // Sets it to the plain white material initially.
 
-            PrimitiveRecord record = new PrimitiveRecord(
-                renderBuffer.IndexBufferTracker,
-                indices.Count,
-                renderBuffer.VertexBufferTracker,
-                freeMatSlot     
-            );
+            PrimitiveRecord primRecord = new PrimitiveRecord {
+                IndexStart = (uint)renderBuffer.IndexBufferTracker,
+                IndexCount = (uint)indices.Count,
+                VertexStart = renderBuffer.VertexBufferTracker,
+                MaterialIndex = freeMatSlot  
+            };
 
-            AssetManager.AddPrimitiveRecord(AssetManager.PrimitiveTracker, record);
-
-            Raylib_cs.Mesh mesh = default;
-            mesh.VertexCount = vertexCount;
-            mesh.TriangleCount = triCount;
-
-            fixed (float* pVert = verticesArray)
-            fixed (ushort* pIndices = indicesArray)
-            fixed (float* pUV0 = uv0Array)
-            fixed (float* pUV1 = uv1Array)
-            {
-                mesh.Vertices = pVert;
-                mesh.Indices = pIndices;
-                if (uv0Array != null) mesh.TexCoords = pUV0;
-                if (uv1Array != null) mesh.TexCoords2 = pUV1;
-
-                 // uploads mesh to VRAM 
-                if(mobility == EntityMobility.Static)
-                {
-                    Raylib.UploadMesh(ref mesh, false);
-                }
-                else
-                {
-                    Raylib.UploadMesh(ref mesh, true); 
-                }
-                mesh.Vertices = null;
-                mesh.TexCoords = null;
-                mesh.TexCoords2 = null;
-
-            }
-
-            meshes.Add(mesh); // Adds it to the temporary list.
-
+            AssetManager.AddPrimitiveRecord(primRecord);
 
             // ADDS IT TO THE RAW, DUPLICATED LIST FOR LATER
             materialsIndRaw.Add(freeMatSlot);
@@ -183,53 +151,15 @@ public static class Se3DAssetParser
             
         }
 
+        MeshRecord meshRecord = new MeshRecord {
+            PrimitiveStart = previousPrimTracker,
+            PrimitiveCount = primCount
+        };
 
         Raylib_cs.Material[] matsArray = rawMats.ToArray();
-        Raylib_cs.Mesh[] meshesArray = meshes.ToArray();
 
-        // SETS up model default;
-        Raylib_cs.Model model = default;
-
-
-        /// PREVENTS HEAVY ALLOCATIONS FOR SINGLE PRIMITIVE AND SINGLE MESH MODELS
-        if(primCount == 1 && meshesArray.Length == 1)
-        {
-            model = Raylib.LoadModelFromMesh(meshesArray[0]); 
-            model.Materials[0] = matsArray[0];
-            return (model, materialsIndRaw.ToArray(), totalMin, totalMax);
-        }
-
-
-        model.MeshCount = meshesArray.Length;
-        model.MaterialCount = matsArray.Length;
-
-        /// dealing with pointers
-        unsafe
-        {
-            /// ALLOCATES MEMORY via Raylib.MemAlloc
-            model.Meshes = (Raylib_cs.Mesh*)Raylib.MemAlloc((uint)(model.MeshCount * Marshal.SizeOf<Raylib_cs.Mesh>()));
-            model.Materials = (Raylib_cs.Material*)Raylib.MemAlloc((uint)(model.MaterialCount * Marshal.SizeOf<Raylib_cs.Material>()));
-            model.MeshMaterial = (int*)Raylib.MemAlloc((uint)(model.MeshCount * sizeof(int)));
-
-            /// Assigns them to the model.
-            for(int i = 0; i < meshesArray.Length; i++)
-            {
-                model.Meshes[i] = meshesArray[i];
-            }
-
-            for(int i = 0; i < matsArray.Length; i++)
-            {
-                model.Materials[i] = matsArray[i];
-            }
-
-            for(int i = 0; i < materialsIndRaw.Count; i++)
-            {
-                int rawInd = materialsIndRaw[i];
-                int distinctIndSlot = materialsIndDistinct.IndexOf(rawInd);
-                model.MeshMaterial[i] = distinctIndSlot;
-            }
-        }
-        return (model, materialsIndDistinct.ToArray(), totalMin, totalMax);
+      
+        return (meshRecord, materialsIndDistinct.ToArray(), totalMin, totalMax);
 
     }
 
@@ -300,7 +230,9 @@ public static class Se3DAssetParser
             }
 
             /// PARSES IT
-            (Raylib_cs.Model rayModel, int[] chosenMats, Vector3 min, Vector3 max) = ParseModel(renderBuffer, firstNode.Mesh, props.mobility);  
+            (MeshRecord meshRecord, int[] chosenMats, Vector3 min, Vector3 max) = ParseMesh(renderBuffer, firstNode.Mesh, props.mobility);  
+
+            AssetManager.AddMeshRecord(meshRecord);
 
             Console.WriteLine($"AssetName: {assetName}, ChosenMats: {string.Join(", ", chosenMats)}");
 
@@ -314,14 +246,13 @@ public static class Se3DAssetParser
             /// ASSET MANAGER: Adds it whether it is level or transient.
 
             /// adds the fixedAssetIndex as a FIXED index
-            AssetManager.AddAsset(assetName, rayModel, fixedAssetIndex, chosenMats, isLevel); // Adds the LEVEL ASSET to asset manager
+            AssetManager.AddAssetInfo(assetName, fixedAssetIndex, chosenMats, isLevel); // Adds the LEVEL ASSET INFO to asset manager
 
             /// stores its bounds: BaseCenter, and BaseSize by passing in the max and min
             ModelDataManager.AddBounds(fixedAssetIndex, max, min);
             
             AssetManager.AddCustomProps(props, fixedAssetIndex);
 
-        
             fixedStructIndex++; 
             fixedAssetIndex++;
         } 
@@ -347,8 +278,9 @@ public static class Se3DAssetParser
             }
 
             /// PARSES IT
-            (Raylib_cs.Model rayModel, int[] chosenMats, Vector3 min, Vector3 max) = ParseModel(renderBuffer, firstNode.Mesh, props.mobility);  
+            (MeshRecord meshRecord, int[] chosenMats, Vector3 min, Vector3 max) = ParseMesh(renderBuffer, firstNode.Mesh, props.mobility);  
 
+            AssetManager.AddMeshRecord(meshRecord);
 
             /// grabs each node's matrices, TRANSPOSES THEM HERE, and adds them to the temporary list
             foreach(Node node in group)
@@ -366,7 +298,7 @@ public static class Se3DAssetParser
             /// ASSET MANAGER: Adds it whether it is level or transient.
 
             /// adds the counterAssetIndex as a FIXED index
-            AssetManager.AddAsset(assetName, rayModel, fixedAssetIndex, chosenMats, isLevel); // Adds the LEVEL ASSET to asset manager
+            AssetManager.AddAssetInfo(assetName, fixedAssetIndex, chosenMats, isLevel); // Adds the LEVEL ASSET INFO to asset manager
 
             /// stores its bounds: BaseCenter, and BaseSize, by passing in the min and max
             ModelDataManager.AddBounds(fixedAssetIndex, max, min);

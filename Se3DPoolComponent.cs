@@ -18,12 +18,7 @@ public readonly ref struct Se3DPoolComponent<T>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
         {
-           // if ((uint)index >= (uint)span.Length)
-           // {
-                //ThrowIndexOutOfRangeException();
-           // }
-
-
+          
             ref T spanRef = ref MemoryMarshal.GetReference(span);
             return ref Unsafe.Add(ref spanRef, index);
         }

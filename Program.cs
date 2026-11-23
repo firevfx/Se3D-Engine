@@ -5,6 +5,7 @@ using System.Diagnostics;
 using Silk.NET.Windowing;
 using Silk.NET.Maths;
 using Silk.NET.Input;
+using Silk.NET.OpenGL;
 
 class se3dEngine
 {
@@ -70,7 +71,7 @@ class se3dEngine
 
       void OnMouseMove(IMouse mouse, Vector2 position)
       { 
-         mouseDelta += Se3DInput.GetMouseDelta(position.X, position.Y, TPCam.GetSensitivity());
+         Se3DInput.GetMouseDelta(position.X, position.Y);
       }
 
       void OnLoad()
@@ -80,6 +81,8 @@ class se3dEngine
          /// allocates huge vertex and index buffers here upon creation so they can be filled after
          renderBuffer = new RenderBuffer(bufferSetup.gl, Se3DAlloc.VertexBufferAlloc, Se3DAlloc.IndexBufferAlloc);
 
+         //// ENABLE DEPTH
+         renderBuffer.gl.Enable(EnableCap.DepthTest);
 
          SetupKeyboardInput();
 
@@ -91,6 +94,7 @@ class se3dEngine
          /// fills our big master buffers with the data from when we parsed
          renderBuffer.FillMasterVertexBuffer();
          renderBuffer.FillMasterIndexBuffer();
+
          
 
          /// Set up AFTER buffer has been allocated property in SetupAssetParsing()
@@ -188,10 +192,6 @@ class se3dEngine
          ShaderManager.gl = bufferSetup.gl;
          ShaderManager.LoadRenderShader(VS, FS);
          
-
-         // sets default material ready
-         //Sets the plain white material as slot 0 in the _mats[] array in the MaterialManager
-         MaterialManager.InitializeDefaultMaterial();
          //ShaderManager.LoadLightmapShaders(staticLightmapFS, staticLightmapVS); // LOAD LIGHTMAP SHADER
          //MaterialManager.LoadLevelLightmap(lvlLightmapImage); // LOAD the level lightmap
          //ShaderManager.LoadInstanceShader(instanceShaderVS);

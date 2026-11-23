@@ -108,6 +108,14 @@ public class Se3DRenderer
         for(int i = mesh.PrimitiveStart; i < mesh.PrimitiveStart + mesh.PrimitiveCount; i++)
         {
             var record = primRecords[i];
+            SetTexturesActive(gl, record);
+            ShaderManager.SetUniform(shader.shaderProgramHandle, "fTexture", 0);
+            Console.WriteLine($"VAO={renderBuffer.vao} | IdxStart={record.IndexStart} IdxCount={record.IndexCount} VtxStart={record.VertexStart}"); 
+            gl.GetInteger(GetPName.ElementArrayBufferBinding, out int boundEbo);
+            gl.GetBufferParameter(BufferTargetARB.ElementArrayBuffer, BufferPNameARB.BufferSize, out int eboBytes);
+            gl.GetBufferParameter(BufferTargetARB.ArrayBuffer, BufferPNameARB.BufferSize, out int vboBytes);
+            Console.WriteLine($"BoundEBO={boundEbo}, EBOBytes={eboBytes} (need {(record.IndexStart + record.IndexCount) * 4}), VBOBytes={vboBytes}");
+     
             gl.DrawElementsBaseVertex(
                 PrimitiveType.Triangles, 
                 record.IndexCount, 
@@ -115,13 +123,22 @@ public class Se3DRenderer
                 (void*)(record.IndexStart * sizeof(uint)),
                 record.VertexStart
             );
-
         }
     }
 
     public unsafe void Se3DDrawModelInstanced(GL gl, MeshRecord model, Matrix4x4[] transformMatrices, int count)
     {
         
+    }
+
+    public unsafe void SetTexturesActive(GL gl, PrimitiveRecord record)
+    {
+        int materialInd = record.MaterialIndex;
+        ref var materialEnt = ref MaterialManager.GetMaterialEntity(materialInd);
+        int albedoSlot = materialEnt.Albedo;
+        uint textureID = MaterialManager.GetTextureID(albedoSlot);
+        gl.ActiveTexture(TextureUnit.Texture0);
+        gl.BindTexture(TextureTarget.Texture2D, textureID);
     }
 }
 

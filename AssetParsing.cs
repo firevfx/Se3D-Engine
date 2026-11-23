@@ -11,10 +11,8 @@ public static class Se3DAssetParser
     
     public static unsafe (MeshRecord, int[], Vector3, Vector3) ParseMesh(RenderBuffer renderBuffer, SharpGLTF.Schema2.Mesh glbMesh, EntityMobility mobility)
     {
-        List<int> materialsIndDistinct = new List<int>();
         List<int> materialsIndRaw = new List<int>();
-        List<Raylib_cs.Material> rawMats = new List<Raylib_cs.Material>();
-        
+
         int previousPrimTracker = AssetManager.PrimitiveTracker;
 
         int primCount = glbMesh.Primitives.Count;
@@ -24,6 +22,10 @@ public static class Se3DAssetParser
 
         for(int p = 0; p < primCount; p++)
         {
+            int firstIndex = renderBuffer.IndexBufferTracker;
+            int firstVertex = renderBuffer.VertexBufferTracker;
+
+
             var primitive = glbMesh.Primitives[p];
             var meshPosAccessor = primitive.GetVertexAccessor("POSITION"); // Grabs 3D point positions for the model
             var meshIndexAccessor = primitive.GetIndexAccessor(); // Grabs the index data regarding how the points connect
@@ -122,13 +124,12 @@ public static class Se3DAssetParser
                 }
             }
 
-            int freeMatSlot = MaterialParsing.ParseAndSetupMaterial(primitive); // PARSES the material for this primitive
-            Raylib_cs.Material primMat = MaterialManager._mats[0]; // Sets it to the plain white material initially.
+            int freeMatSlot = MaterialParsing.ParseAndSetupMaterial(primitive, renderBuffer); // PARSES the material for this primitive
 
             PrimitiveRecord primRecord = new PrimitiveRecord {
-                IndexStart = (uint)renderBuffer.IndexBufferTracker,
+                IndexStart = (uint)firstIndex,
                 IndexCount = (uint)indices.Count,
-                VertexStart = renderBuffer.VertexBufferTracker,
+                VertexStart = firstVertex,
                 MaterialIndex = freeMatSlot  
             };
 
@@ -136,18 +137,6 @@ public static class Se3DAssetParser
 
             // ADDS IT TO THE RAW, DUPLICATED LIST FOR LATER
             materialsIndRaw.Add(freeMatSlot);
-
-
-            // Prevents duplication of the material indices in the temporary materials list
-            if(!materialsIndDistinct.Contains(freeMatSlot))
-            {
-                materialsIndDistinct.Add(freeMatSlot);
-                if(freeMatSlot != -1)
-                {
-                    primMat = MaterialManager._mats[freeMatSlot]; 
-                }
-                rawMats.Add(primMat); // Adds it to the temporary Materials list
-            }
             
         }
 
@@ -156,10 +145,7 @@ public static class Se3DAssetParser
             PrimitiveCount = primCount
         };
 
-        Raylib_cs.Material[] matsArray = rawMats.ToArray();
-
-      
-        return (meshRecord, materialsIndDistinct.ToArray(), totalMin, totalMax);
+        return (meshRecord, materialsIndRaw.ToArray(), totalMin, totalMax);
 
     }
 
@@ -246,7 +232,7 @@ public static class Se3DAssetParser
             /// ASSET MANAGER: Adds it whether it is level or transient.
 
             /// adds the fixedAssetIndex as a FIXED index
-            AssetManager.AddAssetInfo(assetName, fixedAssetIndex, chosenMats, isLevel); // Adds the LEVEL ASSET INFO to asset manager
+            AssetManager.AddAssetInfo(assetName, fixedAssetIndex, isLevel); // Adds the LEVEL ASSET INFO to asset manager
 
             /// stores its bounds: BaseCenter, and BaseSize by passing in the max and min
             ModelDataManager.AddBounds(fixedAssetIndex, max, min);
@@ -298,7 +284,7 @@ public static class Se3DAssetParser
             /// ASSET MANAGER: Adds it whether it is level or transient.
 
             /// adds the counterAssetIndex as a FIXED index
-            AssetManager.AddAssetInfo(assetName, fixedAssetIndex, chosenMats, isLevel); // Adds the LEVEL ASSET INFO to asset manager
+            AssetManager.AddAssetInfo(assetName, fixedAssetIndex, isLevel); // Adds the LEVEL ASSET INFO to asset manager
 
             /// stores its bounds: BaseCenter, and BaseSize, by passing in the min and max
             ModelDataManager.AddBounds(fixedAssetIndex, max, min);

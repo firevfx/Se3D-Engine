@@ -24,7 +24,7 @@ public class BufferContextSetup : IDisposable
     public void Clear()
     {
         gl.ClearColor(0.5f, 0.5f, 0.5f, 1.0f); // the color of your screen when your window is wiped;
-        gl.Clear(ClearBufferMask.ColorBufferBit); // wipes the previous drawing to display the previous line's color;
+        gl.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit); // wipes the previous drawing and depth to display the previous line's color;
     }
 
     public void Dispose() => gl.Dispose();

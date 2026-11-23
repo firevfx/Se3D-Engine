@@ -12,6 +12,8 @@ public static class Se3DInput
 
     public static bool firstMouse;
 
+    public static Vector2 accumDelta;
+
     public static IInputContext inputContext;
 
     internal static void SetupInput(IInputContext _inputContext)
@@ -20,7 +22,7 @@ public static class Se3DInput
         inputContext = _inputContext;
     }
 
-    internal static Vector2 GetMouseDelta(double xPos, double yPos, float sensitivity)
+    internal static void GetMouseDelta(double xPos, double yPos)
     {
         currentX = xPos;
         currentY = yPos;
@@ -31,33 +33,20 @@ public static class Se3DInput
             firstMouse = false;
         }
 
-        float xOffset = (float)(currentX - lastX);
-        float yOffset = (float)(currentY - lastY);
-        lastX = currentX;
-        lastY = currentY; 
+        float xAccum = (float)(xPos - lastX);
+        float yAccum = (float)(yPos - lastY);
 
-        xOffset *= sensitivity;
-        yOffset *= sensitivity;
-
-        return new Vector2(xOffset, yOffset);
+        accumDelta += new Vector2(xAccum, yAccum);
+        lastX = xPos;
+        lastY = yPos; 
     }
     
     
     public static Vector2 GetMouseDelta()
     {
-        if(firstMouse) /// To prevent snapping if the mouse first touches the window.
-        {
-            lastX = currentX;
-            lastY = currentY;
-            firstMouse = false;
-        }
-
-        float xOffset = (float)(currentX - lastX);
-        float yOffset = (float)(currentY - lastY);
-        lastX = currentX;
-        lastY = currentY; 
-
-        return new Vector2(xOffset, yOffset);
+        Vector2 delta = accumDelta;
+        accumDelta = Vector2.Zero;
+        return delta;
     }
 
 

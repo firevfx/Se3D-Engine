@@ -59,7 +59,7 @@ public static class AssetManager
         return MeshRecords[i];
     }
 
-    public static void AddAssetInfo(string assetName, int indexToAdd, int[] chosenMats, bool isLevel)
+    public static void AddAssetInfo(string assetName, int indexToAdd, bool isLevel)
     {
 
         assetNameSlotsTemp.Add(assetName, indexToAdd);

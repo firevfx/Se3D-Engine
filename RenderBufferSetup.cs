@@ -29,21 +29,20 @@ public class RenderBuffer : IDisposable
 
         AllocateMasterVertexBuffer(vertexBufferAlloc);
         AllocateMasterIndexBuffer(indexBufferAlloc);
-        
+
+        gl.BindBuffer(BufferTargetARB.ArrayBuffer, vbo);
+        gl.BindBuffer(BufferTargetARB.ElementArrayBuffer, ebo);
+  
     }
 
     public void AddVertexToBuffer(int i, Vertex vertex)
     {
-        int slot = VertexBufferTracker + i;
-        MasterVertexBuffer[slot] = vertex;
-        VertexBufferTracker++;
+        MasterVertexBuffer[VertexBufferTracker++] = vertex;
     }
 
     public void AddIndexToBuffer(int i, uint index)
     {
-        int slot = IndexBufferTracker + i;
-        MasterIndexBuffer[slot] = index;
-        IndexBufferTracker++;
+        MasterIndexBuffer[IndexBufferTracker++] = index;
     }
 
     public unsafe void AllocateMasterVertexBuffer(int vertexBufferAlloc)

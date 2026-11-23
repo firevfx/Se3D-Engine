@@ -4,7 +4,7 @@ using BepuPhysics;
 public struct ModelEntity
 {
     public Matrix4x4 transformMatrix;
-    public int[] matSlots { get; set; } = null!;
+    //public int[] matSlots { get; set; } = null!;
     public int ShapeIndex { get; set; }
     public int AssetIndex;
     public ModelEntity(Matrix4x4 tMatrix, int assetInd)
@@ -12,7 +12,6 @@ public struct ModelEntity
         transformMatrix = tMatrix;
         AssetIndex = assetInd;
         ShapeIndex = -1;
-
     }
     
 }
@@ -20,18 +19,15 @@ public struct ModelEntity
 
 public readonly record struct MaterialEntity
 {
-    readonly int Albedo;
-    readonly int Metallic; /// Right now the static lightmap takes the Metalness Slot, so not using this yet
-    readonly int Normal;
-    readonly int Emission;
-    readonly Raylib_cs.Color colorKey;
-    public MaterialEntity(int albedo, int normal, int emission, Raylib_cs.Color colorKeyVal)
+    public readonly int Albedo;
+    public readonly int Metallic; /// Right now the static lightmap takes the Metalness Slot, so not using this yet
+    public readonly int Normal;
+    public readonly int Emission;
+    public MaterialEntity(int albedo, int normal, int emission)
     {
         Albedo = albedo;
         Normal = normal;
         Emission = emission;
-        colorKey = colorKeyVal;
-
     }
 
     public MaterialEntity()
@@ -40,7 +36,6 @@ public readonly record struct MaterialEntity
         Metallic = -1;
         Normal = -1;
         Emission = -1;
-        colorKey = Raylib_cs.Color.White;
     }
 
 }

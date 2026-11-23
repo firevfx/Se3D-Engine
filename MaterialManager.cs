@@ -2,20 +2,12 @@ using System.Numerics;
 
 public static class MaterialManager
 {
-    public static Texture2D levelLightmap;
-    public static bool hasLightmapImage;
-
-    
-
     public const int MaterialAlloc = 100;
 
     private static readonly MaterialEntity[] materialEnts = new MaterialEntity[MaterialAlloc];
     public static IReadOnlyList<MaterialEntity> _matEnts = materialEnts;
                                              
-    private static Raylib_cs.Material[] materials = new Raylib_cs.Material[MaterialAlloc];
     private static uint[] textureIDs = new uint[MaterialAlloc];
-
-    public static IReadOnlyList<Raylib_cs.Material> _mats = materials;
     public static IReadOnlyList<uint> _texsIDs = textureIDs;
 
 
@@ -30,10 +22,8 @@ public static class MaterialManager
     public static int FindExistingMaterial(ref MaterialEntity mat) => Array.IndexOf(materialEnts, mat);
     public static int FindFreeMaterialSlot() => Array.IndexOf(materialEnts, default(MaterialEntity));
 
-    public static void AddMaterialToManager(ref Raylib_cs.Material mat, int index)
-    {
-        materials[index] = mat;
-    }
+    public static uint GetTextureID(int slot) => textureIDs[slot];
+    public static ref MaterialEntity GetMaterialEntity(int slot) => ref materialEnts[slot];
 
     public static void AddTextureIDToManager(ref uint tex, int index)
     {
@@ -53,20 +43,6 @@ public static class MaterialManager
     public static void InitializeDefaultMaterial()
     {
         imageBytesHashed[0] = "";
-        materials[0] = Raylib.LoadMaterialDefault();
         materialEnts[0] = new MaterialEntity();
     }
-
-    public static void LoadLevelLightmap(string path)
-    {
-        if(File.Exists(path))
-        {
-            levelLightmap = Raylib.LoadTexture(path);
-            Raylib.SetTextureFilter(levelLightmap, TextureFilter.Bilinear);
-            hasLightmapImage = true;
-        }
-    }
-
-
-
 }

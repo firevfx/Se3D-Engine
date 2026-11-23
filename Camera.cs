@@ -75,7 +75,7 @@ public class Camera
     public Matrix4x4 GetProjectionMatrix(int screenWidth, int screenHeight)
     {
         float fovRadians = MathF.PI / 180.0f * FOV;
-        float aspectRatio = (float)(screenWidth/screenHeight);
+        float aspectRatio = (float)screenWidth/screenHeight;
         /// 0.1f is the near plane, 100.0f is the far plane.
         return Matrix4x4.CreatePerspectiveFieldOfView(fovRadians, aspectRatio, 0.1f, 100.0f);
     }

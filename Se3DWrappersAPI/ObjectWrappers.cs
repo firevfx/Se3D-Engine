@@ -1,7 +1,6 @@
 using System.Numerics;
 using System;
 using static AssetManager;
-using Raylib_cs;
 
 public struct Se3DObject
 {

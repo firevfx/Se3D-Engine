@@ -12,12 +12,12 @@
   <ItemGroup>
     <PackageReference Include="BepuPhysics" Version="2.4.0" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
-    <PackageReference Include="Raylib-cs" Version="8.0.0" />
     <PackageReference Include="SharpGLTF.Core" Version="1.0.7" />
     <PackageReference Include="Silk.NET.Input" Version="2.23.0" />
     <PackageReference Include="Silk.NET.Maths" Version="2.23.0" />
     <PackageReference Include="Silk.NET.OpenGL" Version="2.23.0" />
     <PackageReference Include="Silk.NET.Windowing" Version="2.23.0" />
+    <PackageReference Include="StbImageSharp" Version="2.30.16" />
   </ItemGroup>
 
   <ItemGroup>
@@ -28,13 +28,9 @@
 
   <!--compiles Se3D.csproj first to get its new .dll, then it goes upwards in the dependency chain to Se3DWrappersAPI then Se3DScripts-->
   <Target Name="BuildScripts" AfterTargets="Build">
-    <MSBuild Projects="Se3DWrappersAPI\Se3DWrappersAPI.csproj"
-            Targets="Build"
-            Properties="Configuration=$(Configuration);BuildProjectReferences=false" />
+    <MSBuild Projects="Se3DWrappersAPI\Se3DWrappersAPI.csproj" Targets="Build" Properties="Configuration=$(Configuration);BuildProjectReferences=false" />
 
-    <MSBuild Projects="Se3DScripts\Se3DScripts.csproj"
-            Targets="Build"
-            Properties="Configuration=$(Configuration);BuildProjectReferences=false" />
+    <MSBuild Projects="Se3DScripts\Se3DScripts.csproj" Targets="Build" Properties="Configuration=$(Configuration);BuildProjectReferences=false" />
   </Target>
 
 </Project>

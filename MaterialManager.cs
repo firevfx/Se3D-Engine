@@ -11,12 +11,12 @@ public static class MaterialManager
 
     private static readonly MaterialEntity[] materialEnts = new MaterialEntity[MaterialAlloc];
     public static IReadOnlyList<MaterialEntity> _matEnts = materialEnts;
-
+                                             
     private static Raylib_cs.Material[] materials = new Raylib_cs.Material[MaterialAlloc];
-    private static Texture2D[] textures = new Texture2D[MaterialAlloc];
+    private static uint[] textureIDs = new uint[MaterialAlloc];
 
     public static IReadOnlyList<Raylib_cs.Material> _mats = materials;
-    public static IReadOnlyList<Texture2D> _texs = textures;
+    public static IReadOnlyList<uint> _texsIDs = textureIDs;
 
 
     // STRING hash to prevent texture duplication
@@ -30,19 +30,14 @@ public static class MaterialManager
     public static int FindExistingMaterial(ref MaterialEntity mat) => Array.IndexOf(materialEnts, mat);
     public static int FindFreeMaterialSlot() => Array.IndexOf(materialEnts, default(MaterialEntity));
 
-    public const MaterialMapIndex LightmapMap = MaterialMapIndex.Height; // assigns it to height, which i may not use for a while
-
-
-
     public static void AddMaterialToManager(ref Raylib_cs.Material mat, int index)
     {
         materials[index] = mat;
     }
 
-    public static void AddTextureToManager(ref Texture2D tex, int index)
+    public static void AddTextureIDToManager(ref uint tex, int index)
     {
-        textures[index] = tex;
-        
+        textureIDs[index] = tex;
     }
 
     public static void AddHashedImageBytes(string hashedBytes, int index)

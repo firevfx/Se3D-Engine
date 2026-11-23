@@ -2,7 +2,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Se3DWrappersAPI\Se3DWrappersAPI.csproj" />
-    <PackageReference Include="Raylib-cs" Version="8.0.0" />
   </ItemGroup>
 
   <PropertyGroup>

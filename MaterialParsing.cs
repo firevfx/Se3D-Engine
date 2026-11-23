@@ -1,16 +1,16 @@
 using System.Numerics;
-using Raylib_cs;
 using SharpGLTF.Schema2;
+using StbImageSharp;
 
 
 public static class MaterialParsing
 {
-    private static readonly (string Channel, MaterialMapIndex Map)[] TextureChannels =
+    private static readonly (string Channel, int Unit)[] TextureChannels =
     {
-        ("BaseColor",         MaterialMapIndex.Albedo),
-        ("Normal",            MaterialMapIndex.Normal),
-        ("Emissive",          MaterialMapIndex.Emission),
-        ("Occlusion",         MaterialMapIndex.Occlusion), 
+        ("BaseColor",         0),
+        ("Normal",            1),
+        ("Emissive",          2),
+        ("Occlusion",         3), 
     };
 
     public static unsafe int ParseAndSetupMaterial(in SharpGLTF.Schema2.MeshPrimitive prim)
@@ -21,13 +21,11 @@ public static class MaterialParsing
             return 0;
         }
         
-        int[] slots = new int[11]; /// Amount of channels it has is 11 I think, I'll verify this later
-
-        Raylib_cs.Color tint = Raylib_cs.Color.White; /// sets it to white first 
+        int[] slots = new int[16]; /// Amount of channels it has is 16 I think, I'll verify this later
         
         bool texturesExist = false;
 
-        foreach(var (channelName, mapIndex) in TextureChannels)
+        foreach(var (channelName, unit) in TextureChannels)
         {
             var channel = originalMaterial.FindChannel(channelName);
 
@@ -40,17 +38,16 @@ public static class MaterialParsing
                 if(channelName == "BaseColor") /// Does this only for base color for now
                 {
                     Vector4 colorP = channel.Value.Parameter;
-                    tint = new Raylib_cs.Color(
-                        SRGBtoByte(colorP.X),     // red
-                        SRGBtoByte(colorP.Y),     // green
-                        SRGBtoByte(colorP.Z),     // blue
-                        (byte)(Math.Clamp(colorP.W, 0f, 1f) * 255f + 0.5f));
+                    byte X = colorP.X;
+                    byte Y = colorP.Y;
+                    byte Z = colorP.Z;
+                    byte A = (byte)(Math.Clamp(colorP.W, 0f, 1f) * 255f + 0.5f);
+                    
+                        
                 }
             }
             else
             {
-                Texture2D rayTex = new Texture2D(); // Sets up the variable beforehand
-
                 SharpGLTF.Schema2.Image channelImage = channelTex.PrimaryImage;
 
                 string ext = channelImage.Content.MimeType == "image/jpeg" ? ".jpg" : ".png";
@@ -74,17 +71,43 @@ public static class MaterialParsing
                     int freeTexSlot = MaterialManager.FindFreeTextureSlot();
                     if(freeTexSlot == -1) throw new Exception("Out of texture slots");
 
-                    Raylib_cs.Image rayImage = Raylib.LoadImageFromMemory(ext, imageBytes);
-                    rayTex = Raylib.LoadTextureFromImage(rayImage);
-                    Raylib.UnloadImage(rayImage);
+                    uint newTexID = gl.GenTexture();
+                    gl.ActiveTexture(TextureUnit.Texture0 + unit);
+                    gl.BindTexture(TextureTarget.Texture2D, newTexID);
 
-                    MaterialManager.AddTextureToManager(ref rayTex, freeTexSlot); 
+                    ImageResult image = Image.FromMemory(imageBytes, ColorComponents.RedBlueGreenAlpha);
+                    gl.TexImage2D(
+                        TextureTarget.Texture2D, 
+                        0, 
+                        InternalFormat.Rgba,
+                        (uint) image.Width,
+                        (uint) image.Height,
+                        0,
+                        PixelFormat.Rgba,
+                        PixelType.UnsignedByte,
+                        image.Data.AsSpan()
+                    );
+
+                    /// repeats the image if off range. Standard behavior. S and T represent X and Y
+                    gl.TextureParameter(newTexID, TextureParameterName.TextureWrapS, (int) TextureWrapMode.Repeat);
+                    gl.TextureParameter(newTexID, TextureParameterName.TextureWrapT, (int) TextureWrapMode.Repeat);
+
+                    /// Min is for textures reducing in size, Mag is for increasing in size.
+                    gl.TextureParameter(newTexID, TextureParameterName.TextureMinFilter, (int) TextureMinFilter.LinearMipmapLinear);
+                    gl.TextureParameter(newTexID, TextureParameterName.TextureMagFilter, (int) TextureMinFilter.Linear);
+
+                    /// Generates a mipmap for this texture, basically allowing it to dynamically scale in resolution depending on distance
+                    gl.GenerateMipmap(TextureTarget.Texture2D);
+
+                    gl.BindTexture(TextureTarget.Texture2D, newTexID);
+
+                    MaterialManager.AddTextureIDToManager(newTexID, freeTexSlot); 
                     MaterialManager.AddHashedImageBytes(imageKey, freeTexSlot);
 
                     finalTexSlot = freeTexSlot;
                 }
 
-                texturesExist = true; // textures do in fact exist
+                texturesExist = true; // textures do, in fact, exist
 
                 slots[(int)mapIndex] = finalTexSlot;
             }

@@ -46,6 +46,11 @@ public static class ShaderManager
         
     }
 
+    public static SilkShader GetRenderShader()
+    {
+        return RenderShader;
+    }
+
     public static unsafe void SetUniform(uint handle, string name, float value)
     {
         int location = gl.GetUniformLocation(handle, name);

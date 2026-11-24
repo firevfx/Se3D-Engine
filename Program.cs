@@ -55,7 +55,10 @@ class se3dEngine
       WindowOptions options = WindowOptions.Default with 
       {
          Size = new Vector2D<int>(screenWidth, screenHeight),
-         Title = "Se3D Engine"
+         Title = "Se3D Engine",
+         FramesPerSecond = 60,
+         UpdatesPerSecond = 60,
+         VSync = false
       };
 
       window = Window.Create(options);

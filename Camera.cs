@@ -16,11 +16,11 @@ public class Camera
     public Camera(Vector3 pos, Vector3 rot, float _FOV)
     {
         Position = pos;
-        Direction = GetCameraDir(pos, rot);
         WorldUp = new Vector3(0.0f, 1.0f, 0.0f); /// usual world up vector
+        Target = SetupCameraTarget(pos, rot);
+        Direction = GetCameraDir(pos, rot);
         Right = GetRightVector();
         Up = GetCameraUpVector();
-        Target = SetupCameraTarget(pos, rot);
         FOV = _FOV;
     }
 

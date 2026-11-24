@@ -126,11 +126,11 @@ public class RenderBuffer : IDisposable
 
         gl.VertexAttribPointer(1, 3, VertexAttribPointerType.Float, false, stride, (void*)offset); // NORMAL
         gl.EnableVertexAttribArray(1);
-        offset += vector3Size;
+        offset += vector3Size; 
 
         gl.VertexAttribPointer(2, 2, VertexAttribPointerType.Float, false, stride, (void*)offset); // TEXCOORDS 0
         gl.EnableVertexAttribArray(2);
-        offset += vector2Size;
+        offset += vector2Size; 
 
         gl.VertexAttribPointer(3, 2, VertexAttribPointerType.Float, false, stride, (void*)offset); // TEXCOORDS 1
         gl.EnableVertexAttribArray(3);

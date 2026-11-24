@@ -11,5 +11,8 @@
 # Exclude engine/game build artifacts or heavy logs
 *.log
 
+# Exclude .glbs due to Github's 100MB rule per file
+*.glb
+
 # Exclude the portable Blender engine editor
 blender-4.3.2-windows-x64/

@@ -15,6 +15,8 @@ public class SilkShader : IDisposable
 
     public SilkShader(GL _gl, string? vertexPath = null, string? fragmentPath = null)
     {
+
+
         gl = _gl;
         shaderProgramHandle = gl.CreateProgram();
 
@@ -23,12 +25,14 @@ public class SilkShader : IDisposable
 
         if(vertexPath != null) 
         {
+            if(!File.Exists(vertexPath)) throw new Exception("Shader path does not exist");
             vertexHandle = LoadSilkShader(ShaderType.VertexShader, vertexPath);
             gl.AttachShader(shaderProgramHandle, vertexHandle.Value);
         }
         
         if(fragmentPath != null) 
         {
+            if(!File.Exists(fragmentPath)) throw new Exception("Shader path does not exist");
             fragmentHandle = LoadSilkShader(ShaderType.FragmentShader, fragmentPath);
             gl.AttachShader(shaderProgramHandle, fragmentHandle.Value);
         }

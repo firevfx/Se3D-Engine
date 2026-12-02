@@ -20,6 +20,8 @@ public static class ModelEntityManager
     public static ref ModelEntity GetLevelModelEntity(int slot) => ref _levelModels[slot].Base;
     public static ref ModelEntity GetTransientModelEntity(int slot) => ref _transientModels[slot].Base;
 
+    
+
     public static void BumpTransientGeneration(int slot) => _transientModels[slot].GenerationCounter++;
     
 

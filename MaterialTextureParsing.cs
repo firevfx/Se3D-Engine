@@ -106,7 +106,7 @@ public static class MaterialParsing
                     pixelData = imageOrColorBytes;
                 }
                     
-
+                
                 gl.TexImage2D(
                     TextureTarget.Texture2D, 
                     0,
@@ -175,6 +175,7 @@ public static class MaterialParsing
         float s = linear <= 0.0031308f ? 12.92f * linear : 1.055f * MathF.Pow(linear, 1f / 2.4f) - 0.055f;
         return (byte)(s * 255f + 0.5f);
     }
+
 }
 
 

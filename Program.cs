@@ -14,25 +14,21 @@ class se3dEngine
       const int screenWidth = 1280;
       const int screenHeight = 720;
 
-      const string staticLightmapFS = "D:/Se3D/static_lightmap_FS.fs"; // Fragment shader
-      const string staticLightmapVS = "D:/Se3D/static_lightmap_VS.vs"; // Vertex shader
-
-      const string instanceShaderVS = "D:/Se3D/instance_vertex_shader.vs"; /// instance vertex shader
-
-      const string VS = "D:/Se3D/render_vertex_shader.vs";
-      const string FS = "D:/Se3D/render_fragment_shader.fs";
-
       const string lvlLightmapImage = "D:/Se3D/Lightmaps/level_static_lightmap.png"; // static level lightmap
+      
 
       const string staticLevelAssets = "D:/Se3D/mainGLTFs/level_static.glb"; // static level assets
       const string dynamicLevelAssets = "D:/Se3D/mainGLTFs/level_dynamic.glb"; // dynamic level assets
       const string staticTransientAssets = "D:/Se3D/mainGLTFs/transient_static.glb"; // static transient assets
       const string dynamicTransientAssets = "D:/Se3D/mainGLTFs/transient_dynamic.glb"; // dynamic transient assets
        
-      IWindow window;
+      IWindow window = null;
       BufferContextSetup bufferSetup = new BufferContextSetup();
       RenderBuffer renderBuffer = null;
       Se3DRenderer Renderer = null;
+      LightmapImageContext lightmapContext;
+      ShaderManager shaderManager = null;
+      ShaderUniforms shaderUniforms = null;
 
 
       Vector2 mouseDelta = Vector2.Zero;
@@ -100,12 +96,14 @@ class se3dEngine
 
          
 
-         /// Set up AFTER buffer has been allocated property in SetupAssetParsing()
-         Renderer = new Se3DRenderer(renderBuffer);
 
          SetupMaterialsAndShaders();
          SecureAssets();
          SetupPhysicsShapes();
+
+         // Set up AFTER buffer has been allocated property in SetupAssetParsing()
+         Renderer = new Se3DRenderer(renderBuffer, shaderUniforms, shaderManager);
+
          SetupGameScripts();
       }
 
@@ -122,7 +120,7 @@ class se3dEngine
       void OnRender(double deltaTime) // GPU-updates only such as rendering, lighting, etc.
       {
          bufferSetup.Clear();
-         TPCam.camera.UpdateMatrices(ShaderManager.RenderShader, screenWidth, screenHeight);
+         TPCam.camera.UpdateMatrices(shaderUniforms, shaderManager.RenderShader, screenWidth, screenHeight);
          Renderer.Render(renderBuffer); /// DOES ALL RENDERING
       }
 
@@ -191,17 +189,13 @@ class se3dEngine
 
       void SetupMaterialsAndShaders()
       {
-          /// load the key render shader
-         ShaderManager.gl = bufferSetup.gl;
-         ShaderManager.LoadRenderShader(VS, FS);
+         shaderManager = new ShaderManager(bufferSetup.gl);
+         shaderUniforms = new ShaderUniforms(bufferSetup.gl);
          
-         //ShaderManager.LoadLightmapShaders(staticLightmapFS, staticLightmapVS); // LOAD LIGHTMAP SHADER
-         //MaterialManager.LoadLevelLightmap(lvlLightmapImage); // LOAD the level lightmap
+         lightmapContext = new LightmapImageContext(bufferSetup.gl, lvlLightmapImage);
+         
          //ShaderManager.LoadInstanceShader(instanceShaderVS);
          //ShaderManager.ApplyInstanceShader();
-
-        
-
          //MaterialManager.ApplyStaticLightmapToModels(); // Apply lightmap
       }
 

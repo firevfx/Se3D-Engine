@@ -1,9 +1,7 @@
 using SharpGLTF.Schema2;
 using System.Numerics;
-using System.Collections.Generic;
 using System.Text.Json;
-using System.Linq;
-using System.Runtime.InteropServices;
+
 
 
 public static class Se3DAssetParser

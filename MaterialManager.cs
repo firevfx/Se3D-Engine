@@ -1,3 +1,4 @@
+using System.Net;
 using System.Numerics;
 
 public static class MaterialManager
@@ -9,6 +10,8 @@ public static class MaterialManager
                                              
     private static uint[] textureIDs = new uint[MaterialAlloc];
     public static IReadOnlyList<uint> _texsIDs = textureIDs;
+
+    
 
 
     // STRING hash to prevent texture duplication

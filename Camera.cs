@@ -80,12 +80,12 @@ public class Camera
         return Matrix4x4.CreatePerspectiveFieldOfView(fovRadians, aspectRatio, 0.1f, 100.0f);
     }
 
-    public void UpdateMatrices(SilkShader shader, int screenWidth, int screenHeight)
+    public void UpdateMatrices(ShaderUniforms uniforms, SilkShader shader, int screenWidth, int screenHeight)
     {
         shader.Use();
         Matrix4x4 viewMatrix = GetViewMatrix();
         Matrix4x4 projectionMatrix = GetProjectionMatrix(screenWidth, screenHeight);
-        ShaderManager.SetUniform(shader.shaderProgramHandle, "view", viewMatrix);
-        ShaderManager.SetUniform(shader.shaderProgramHandle, "projection", projectionMatrix);
+        uniforms.SetUniform(shader.shaderProgramHandle, "view", viewMatrix);
+        uniforms.SetUniform(shader.shaderProgramHandle, "projection", projectionMatrix);
     }
 }

@@ -1,16 +1,4 @@
-using System.Numerics;
 using System.Collections.Frozen;
-using System.Collections.Generic;
-
-using BepuPhysics;
-using BepuPhysics.Collidables;
-using BepuPhysics.CollisionDetection;
-using BepuPhysics.Constraints;
-using BepuUtilities.Collections;
-using BepuUtilities;
-using BepuUtilities.Memory;
-
-
 
 public static class AssetManager
 {

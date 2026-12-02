@@ -5,9 +5,14 @@ using System;
 public class Se3DRenderer
 {
     private RenderBuffer renderBuffer;
-    public Se3DRenderer(RenderBuffer _renderBuffer)
+    private ShaderManager shaderManager;
+
+    private ShaderUniforms uniforms;
+    public Se3DRenderer(RenderBuffer _renderBuffer, ShaderUniforms _uniforms, ShaderManager _shaderManager)
     {
         renderBuffer = _renderBuffer;
+        shaderManager = _shaderManager;
+        uniforms = _uniforms;
     }
     public void Render(RenderBuffer renderBuffer)
     {
@@ -24,8 +29,6 @@ public class Se3DRenderer
         Se3DPoolComponent<int> traStcActiveInd = new Se3DPoolComponent<int>(ModelEntityManager.TraStcModelPool.Pool.ActiveIndices);
         Se3DPoolComponent<int> traDynActiveInd = new Se3DPoolComponent<int>(ModelEntityManager.TraDynModelPool.Pool.ActiveIndices);
         Se3DPoolComponent<MeshRecord> MeshRecords = new Se3DPoolComponent<MeshRecord>(AssetManager.MeshRecords);
-        Se3DPoolComponent<LevelEntity<ModelEntity>> levelModels = new Se3DPoolComponent<LevelEntity<ModelEntity>>(ModelEntityManager.LevelModels); 
-        Se3DPoolComponent<TransientEntity<ModelEntity>> transientModels = new Se3DPoolComponent<TransientEntity<ModelEntity>>(ModelEntityManager.TransientModels); 
 
         int lvlStcCutoff = Math.Min(ModelEntityManager.LvlStcModelPool.Pool.ActiveCountCutoff, lvlStcActiveInd.Length);
         for(int i = 0; i < lvlStcCutoff; i++)
@@ -33,16 +36,8 @@ public class Se3DRenderer
             int index = lvlStcActiveInd[i];
             ref readonly var stcLvlStruct = ref ModelEntityManager.GetLevelModelEntity(index);
             ref readonly MeshRecord assetHandle = ref MeshRecords[stcLvlStruct.AssetIndex];
-            Se3DDrawModel(renderBuffer.gl, assetHandle, stcLvlStruct.transformMatrix);
-        }
-
-        int lvlDynCutoff = Math.Min(ModelEntityManager.LvlDynModelPool.Pool.ActiveCountCutoff, lvlDynActiveInd.Length);
-        for(int i = 0; i < lvlDynCutoff; i++)
-        {
-            int index = lvlDynActiveInd[i];
-            ref readonly var dynLvlStruct = ref ModelEntityManager.GetLevelModelEntity(index);
-            ref readonly MeshRecord assetHandle = ref MeshRecords[dynLvlStruct.AssetIndex];
-            Se3DDrawModel(renderBuffer.gl, assetHandle, dynLvlStruct.transformMatrix);
+            var transformMatrix = stcLvlStruct.transformMatrix;
+            Se3DDrawModel(assetHandle, in stcLvlStruct.transformMatrix);
         }
 
         int traStcCutoff = Math.Min(ModelEntityManager.TraStcModelPool.Pool.ActiveCountCutoff, traStcActiveInd.Length);
@@ -51,7 +46,18 @@ public class Se3DRenderer
             int index = traStcActiveInd[i];
             ref readonly var stcTraStruct = ref ModelEntityManager.GetTransientModelEntity(index);
             ref readonly MeshRecord assetHandle = ref MeshRecords[stcTraStruct.AssetIndex];
-            Se3DDrawModel(renderBuffer.gl, assetHandle, stcTraStruct.transformMatrix);
+            var transformMatrix = stcTraStruct.transformMatrix;
+            Se3DDrawModel(assetHandle, in stcTraStruct.transformMatrix);
+        }
+
+        int lvlDynCutoff = Math.Min(ModelEntityManager.LvlDynModelPool.Pool.ActiveCountCutoff, lvlDynActiveInd.Length);
+        for(int i = 0; i < lvlDynCutoff; i++)
+        {
+            int index = lvlDynActiveInd[i];
+            ref readonly var dynLvlStruct = ref ModelEntityManager.GetLevelModelEntity(index);
+            ref readonly MeshRecord assetHandle = ref MeshRecords[dynLvlStruct.AssetIndex];
+            var transformMatrix = dynLvlStruct.transformMatrix;
+            Se3DDrawModel(assetHandle, in dynLvlStruct.transformMatrix);
         }
 
         int traDynCutoff = Math.Min(ModelEntityManager.TraDynModelPool.Pool.ActiveCountCutoff, traDynActiveInd.Length);
@@ -60,7 +66,8 @@ public class Se3DRenderer
             int index = traDynActiveInd[i];
             ref readonly var dynTraStruct = ref ModelEntityManager.GetTransientModelEntity(index);
             ref readonly MeshRecord assetHandle = ref MeshRecords[dynTraStruct.AssetIndex];
-            Se3DDrawModel(renderBuffer.gl, assetHandle, dynTraStruct.transformMatrix);
+            var transformMatrix = dynTraStruct.transformMatrix;
+            Se3DDrawModel(assetHandle, in dynTraStruct.transformMatrix);
         }
     }
 
@@ -81,7 +88,7 @@ public class Se3DRenderer
             ref readonly var stcLvlInstStruct = ref InstancedEntityManager.GetInstLevelModelEntity(index);
             ref readonly MeshRecord assetHandle = ref MeshRecords[stcLvlInstStruct.AssetIndex];
             var transformMatrices = stcLvlInstStruct.transformMatrices;
-            Se3DDrawModelInstanced(renderBuffer.gl, assetHandle, transformMatrices, transformMatrices.Length);
+            Se3DDrawModelInstanced(assetHandle, transformMatrices, transformMatrices.Length);
         }
 
         int traStcInstCutoff = Math.Min(InstancedEntityManager.TraStcInstModelPool.Pool.ActiveCountCutoff, traStcInstActiveInd.Length);
@@ -92,30 +99,30 @@ public class Se3DRenderer
             ref readonly MeshRecord assetHandle = ref MeshRecords[traStcInstStruct.AssetIndex];
             int instCount = traStcInstStruct.Count;
             var transformMatrices = traStcInstStruct.transformMatrices;
-            Se3DDrawModelInstanced(renderBuffer.gl, assetHandle, transformMatrices, instCount);
+            Se3DDrawModelInstanced(assetHandle, transformMatrices, instCount);
         }
 
 
     }
 
-    public unsafe void Se3DDrawModel(GL gl, MeshRecord mesh, Matrix4x4 transformMatrix)
+    public unsafe void Se3DDrawModel(MeshRecord mesh, in Matrix4x4 transformMatrix)
     {
+        var gl = renderBuffer.gl;
         Se3DPoolComponent<PrimitiveRecord> primRecords = new Se3DPoolComponent<PrimitiveRecord>(AssetManager.PrimitiveRecords);
-        SilkShader shader = ShaderManager.RenderShader;
-        shader.Use();
-        ShaderManager.SetUniform(shader.shaderProgramHandle, "model", transformMatrix);
         gl.BindVertexArray(renderBuffer.vao);
+        SilkShader shader = shaderManager.RenderShader;
+        shader.Use();
         for(int i = mesh.PrimitiveStart; i < mesh.PrimitiveStart + mesh.PrimitiveCount; i++)
         {
+            uniforms.SetUniform(shader.shaderProgramHandle, "model", in transformMatrix);
             var record = primRecords[i];
-            SetTexturesActive(gl, record);
-            ShaderManager.SetUniform(shader.shaderProgramHandle, "fTexture", 0);
+            SetTexturesActive(record);
+            uniforms.SetUniform(shader.shaderProgramHandle, "fTexture", 0);
             Console.WriteLine($"VAO={renderBuffer.vao} | IdxStart={record.IndexStart} IdxCount={record.IndexCount} VtxStart={record.VertexStart}"); 
             gl.GetInteger(GetPName.ElementArrayBufferBinding, out int boundEbo);
             gl.GetBufferParameter(BufferTargetARB.ElementArrayBuffer, BufferPNameARB.BufferSize, out int eboBytes);
             gl.GetBufferParameter(BufferTargetARB.ArrayBuffer, BufferPNameARB.BufferSize, out int vboBytes);
             Console.WriteLine($"BoundEBO={boundEbo}, EBOBytes={eboBytes} (need {(record.IndexStart + record.IndexCount) * 4}), VBOBytes={vboBytes}");
-     
             gl.DrawElementsBaseVertex(
                 PrimitiveType.Triangles, 
                 record.IndexCount, 
@@ -126,13 +133,14 @@ public class Se3DRenderer
         }
     }
 
-    public unsafe void Se3DDrawModelInstanced(GL gl, MeshRecord model, Matrix4x4[] transformMatrices, int count)
+    public void Se3DDrawModelInstanced(MeshRecord model, Matrix4x4[] transformMatrices, int count)
     {
         
     }
 
-    public unsafe void SetTexturesActive(GL gl, PrimitiveRecord record)
+    public void SetTexturesActive(PrimitiveRecord record)
     {
+        var gl = renderBuffer.gl;
         int materialInd = record.MaterialIndex;
         ref var materialEnt = ref MaterialManager.GetMaterialEntity(materialInd);
         int albedoSlot = materialEnt.Albedo;

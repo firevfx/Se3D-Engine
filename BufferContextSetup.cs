@@ -19,6 +19,7 @@ public class BufferContextSetup : IDisposable
     public void WindowContextSetup(IWindow window)
     {
         gl = window.CreateOpenGL();
+        gl.Enable(EnableCap.Multisample); // enable multi-sampling to remove jagged lines
     }
 
     public void Clear()

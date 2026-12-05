@@ -18,6 +18,13 @@ public class ShaderUniforms
         gl.Uniform1(location, value);
     }
 
+    public void SetUniform(uint handle, string name, int value)
+    {
+        int location = gl.GetUniformLocation(handle, name);
+        if(location == -1) throw new Exception($"{name} uniform not found on this shader handle {handle}");
+        gl.Uniform1(location, value);
+    }
+
     public void SetUniform(uint handle, string name, Vector3 value)
     {
         int location = gl.GetUniformLocation(handle, name);

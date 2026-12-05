@@ -3,14 +3,15 @@ using System.Numerics;
 public class Camera
 {
     public Vector3 Position;
-    public Vector3 Direction;
+    public Vector3 Direction => Vector3.Normalize(Position - Target);
     private Vector3 WorldUp;
     public Vector3 Target;
-    public Vector3 Right;
-    public Vector3 Up;
-    
-    float Yaw;
-    float Pitch;
+    public Vector3 Right => GetRightVector();
+    public Vector3 Up => GetCameraUpVector();
+
+    public Vector3 Forward => Vector3.Normalize(Target - Position);
+    public float Yaw { get; set; }
+    public float Pitch { get; set; }
     float FOV;
 
     public Camera(Vector3 pos, Vector3 rot, float _FOV)
@@ -18,18 +19,8 @@ public class Camera
         Position = pos;
         WorldUp = new Vector3(0.0f, 1.0f, 0.0f); /// usual world up vector
         Target = SetupCameraTarget(pos, rot);
-        Direction = GetCameraDir(pos, rot);
-        Right = GetRightVector();
-        Up = GetCameraUpVector();
         FOV = _FOV;
     }
-
-    public Vector3 GetCameraDir(Vector3 pos, Vector3 rot)
-    {
-        Vector3 cameraDir = Vector3.Normalize(pos - Target);
-        return cameraDir;
-    }
-
     public Vector3 SetupCameraTarget(Vector3 pos, Vector3 rot)
     {   
         Vector3 rotRad = new Vector3(Conversions.ToRadians(rot.X), Conversions.ToRadians(rot.Y), Conversions.ToRadians(rot.Z));
@@ -47,7 +38,7 @@ public class Camera
         return target;
     }
 
-    public Vector3 GetForwardVector()
+    private Vector3 GetForwardVector()
     {
         /// Points to where the camera faces
         float forwardX = -(MathF.Cos(Pitch) * MathF.Sin(Yaw));

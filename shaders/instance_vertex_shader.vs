@@ -1,26 +1,23 @@
-#version 330
+#version 330 core
 
-in vec3 vertexPosition;
-in vec2 vertexTexCoord;
-//in vec3 vertexNormal;
-in vec4 vertexColor;
+/// vertex attribute layouts. It goes Position, Normal, Texcoords0, Texcoords 1 as per the vertex struct
+layout (location = 0) in vec3 aPos;
+layout (location = 1) in vec3 aNormal;
+layout (location = 2) in vec2 aUV0;
+layout (location = 3) in vec2 aUV1;
 
-in mat4 instanceTransform;
+uniform mat4 projection;
+uniform mat4 view;
+uniform mat4 instanceTransform;
 
-uniform mat4 mvp;
-
-out vec3 fragPosition;
-out vec2 fragTexCoord;
-out vec4 fragColor;
-
-
-//out vec4 fragNormal;
+out vec4 vertexColor;
+out vec2 vUV0;
+out vec2 vUV1;
 
 void main()
 {
-    fragColor = vertexColor;
-    fragPosition = vec3(instanceTransform * vec4(vertexPosition, 1.0));
-    fragTexCoord = vertexTexCoord;
-    
-    gl_Position = mvp * instanceTransform * vec4(vertexPosition, 1.0);
+    vUV0 = aUV0;
+    vUV1 = aUV1;
+    gl_Position = (projection * view * instanceTransform) * vec4(aPos, 1.0);
+    vertexColor = vec4(0.5, 0.0, 0.0, 1.0);
 }

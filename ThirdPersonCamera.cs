@@ -25,6 +25,8 @@ public class ThirdPersonCamera
         yaw -= delta.X * sensitivity;
         /// Clamps the pitch 
         pitch = Math.Clamp(pitch - delta.Y * sensitivity, -1.4f, 0.1f);
+        camera.Yaw = yaw;
+        camera.Pitch = pitch;
         Vector3 forward = new Vector3(
             -(MathF.Cos(pitch) * MathF.Sin(yaw)),
             MathF.Sin(pitch),

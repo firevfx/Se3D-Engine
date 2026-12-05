@@ -11,8 +11,11 @@ class se3dEngine
 {
    public static unsafe void Main()
    {
-      const int screenWidth = 1280;
-      const int screenHeight = 720;
+      const int initialScreenWidth = 1280;
+      const int initialScreenHeight = 720;
+
+      int currScreenWidth = initialScreenWidth;
+      int currScreenHeight = initialScreenHeight;
 
       const string lvlLightmapImage = "D:/Se3D/Lightmaps/level_static_lightmap.png"; // static level lightmap
       
@@ -50,7 +53,7 @@ class se3dEngine
 
       WindowOptions options = WindowOptions.Default with 
       {
-         Size = new Vector2D<int>(screenWidth, screenHeight),
+         Size = new Vector2D<int>(initialScreenWidth, initialScreenHeight),
          Title = "Se3D Engine",
          FramesPerSecond = 60,
          UpdatesPerSecond = 60,
@@ -120,12 +123,17 @@ class se3dEngine
       void OnRender(double deltaTime) // GPU-updates only such as rendering, lighting, etc.
       {
          bufferSetup.Clear();
-         TPCam.camera.UpdateMatrices(shaderUniforms, shaderManager.RenderShader, screenWidth, screenHeight);
+         TPCam.camera.UpdateMatrices(shaderUniforms, shaderManager.RenderShader, currScreenWidth, currScreenHeight);
+         TPCam.camera.UpdateMatrices(shaderUniforms, shaderManager.LightmapShader, currScreenWidth, currScreenHeight);
          Renderer.Render(renderBuffer); /// DOES ALL RENDERING
       }
 
       void OnFrameBufferResize(Vector2D<int> newSize)
       {
+         if(newSize.X == 0 || newSize.Y == 0) return;
+         currScreenWidth = newSize.X;
+         currScreenHeight = newSize.Y;
+
          bufferSetup.FrameBufferResize(newSize); // scales up your objects accordingly and proportionally if your window resizes
       }
 
@@ -192,11 +200,11 @@ class se3dEngine
          shaderManager = new ShaderManager(bufferSetup.gl);
          shaderUniforms = new ShaderUniforms(bufferSetup.gl);
          
+         // Setup and Apply lightmap
          lightmapContext = new LightmapImageContext(bufferSetup.gl, lvlLightmapImage);
          
          //ShaderManager.LoadInstanceShader(instanceShaderVS);
          //ShaderManager.ApplyInstanceShader();
-         //MaterialManager.ApplyStaticLightmapToModels(); // Apply lightmap
       }
 
       void SecureAssets()

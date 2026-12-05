@@ -6,6 +6,8 @@ public class LightmapImageContext
 {
     public uint lightmapTexID { get; private set; }
 
+    public int lightmapUnit = 4;
+
     public GL gl;
 
     public string lightmapPath { get; private set; }
@@ -19,7 +21,6 @@ public class LightmapImageContext
 
     public void LoadLightmapImage()
     {
-        int lightmapUnit = 4;
         uint lightmapID = gl.GenTexture();
 
         gl.ActiveTexture(TextureUnit.Texture0 + lightmapUnit);
@@ -55,6 +56,9 @@ public class LightmapImageContext
         gl.TextureParameter(lightmapID, TextureParameterName.TextureMagFilter, (int) TextureMinFilter.Linear);
 
         lightmapTexID = lightmapID;
+
+        gl.ActiveTexture(TextureUnit.Texture0);
+        Console.WriteLine($"Lightmap: id={lightmapID}, {width}x{height}, unit={lightmapUnit}");
     }
 
 }

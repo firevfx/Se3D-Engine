@@ -1,6 +1,5 @@
 using System.Numerics;
 using Silk.NET.OpenGL;
-using System.Runtime.InteropServices;
 
 public class ShaderManager
 {
@@ -10,11 +9,12 @@ public class ShaderManager
     const string renderFS = "D:/Se3D/shaders/render_fragment_shader.fs";
 
     
-    const string staticLightmapFS = "D:/Se3D/shaders/static_lightmap_FS.fs"; // Fragment shader
-    const string staticLightmapVS = "D:/Se3D/shaders/static_lightmap_VS.vs"; // Vertex shader
+    const string staticLightmapFS = "D:/Se3D/shaders/lightmap_fragment_shader.fs"; // lightmap Fragment shader
+    //const string staticLightmapVS = "D:/Se3D/shaders/static_lightmap_VS.vs"; // Vertex shader
     public GL gl;
 
-    public SilkShader InstanceShader { get; private set; }
+    public SilkShader RenderInstShader { get; private set; }
+    public SilkShader LightmapInstShader { get; private set; }
     public SilkShader RenderShader { get; private set; }
 
     public SilkShader LightmapShader { get; private set; }
@@ -23,33 +23,14 @@ public class ShaderManager
     {
         gl = _gl;
         RenderShader = new SilkShader(gl, renderVS, renderFS);
-        InstanceShader = new SilkShader(gl, instanceShaderVS);
-        LightmapShader = new SilkShader(gl, staticLightmapVS, staticLightmapFS);
 
+        /// Lightmap will share the render vertex shader so that i dont need to duplicate the render matrices logic
+        LightmapShader = new SilkShader(gl, renderVS, staticLightmapFS);
+
+        /// instance shaders
+        RenderInstShader = new SilkShader(gl, instanceShaderVS, renderFS);
+        LightmapInstShader = new SilkShader(gl, instanceShaderVS, staticLightmapFS)
+;
     }
-
-    public void SetUniform(uint handle, string name, float value)
-    {
-        int location = gl.GetUniformLocation(handle, name);
-        if(location == -1) throw new Exception($"{name} uniform not found on this shader handle {handle}");
-        gl.Uniform1(location, value);
-    }
-
-    public void SetUniform(uint handle, string name, Vector3 value)
-    {
-        int location = gl.GetUniformLocation(handle, name);
-        if(location == -1) throw new Exception($"{name} uniform not found on this shader handle {handle}");
-        gl.Uniform3(location, value.X, value.Y, value.Z);
-
-    }
-
-    public void SetUniform(uint handle, string name, in Matrix4x4 value)
-    {
-        int location = gl.GetUniformLocation(handle, name);
-        if(location == -1) throw new Exception($"{name} uniform not found on this shader handle {handle}");
-        ReadOnlySpan<float> valueSpan = MemoryMarshal.CreateReadOnlySpan(in value.M11, 16); /// treats the 16 floats as a continuous, unbroken list
-        gl.UniformMatrix4(location, false, valueSpan);
-    }
-
 
 }

@@ -36,8 +36,7 @@ public class Se3DRenderer
             int index = lvlStcActiveInd[i];
             ref readonly var stcLvlStruct = ref ModelEntityManager.GetLevelModelEntity(index);
             ref readonly MeshRecord assetHandle = ref MeshRecords[stcLvlStruct.AssetIndex];
-            var transformMatrix = stcLvlStruct.transformMatrix;
-            Se3DDrawModel(assetHandle, in stcLvlStruct.transformMatrix);
+            Se3DDrawModelWithLightmap(in assetHandle, in stcLvlStruct.transformMatrix);
         }
 
         int traStcCutoff = Math.Min(ModelEntityManager.TraStcModelPool.Pool.ActiveCountCutoff, traStcActiveInd.Length);
@@ -46,8 +45,7 @@ public class Se3DRenderer
             int index = traStcActiveInd[i];
             ref readonly var stcTraStruct = ref ModelEntityManager.GetTransientModelEntity(index);
             ref readonly MeshRecord assetHandle = ref MeshRecords[stcTraStruct.AssetIndex];
-            var transformMatrix = stcTraStruct.transformMatrix;
-            Se3DDrawModel(assetHandle, in stcTraStruct.transformMatrix);
+            Se3DDrawModel(in assetHandle, in stcTraStruct.transformMatrix);
         }
 
         int lvlDynCutoff = Math.Min(ModelEntityManager.LvlDynModelPool.Pool.ActiveCountCutoff, lvlDynActiveInd.Length);
@@ -56,8 +54,7 @@ public class Se3DRenderer
             int index = lvlDynActiveInd[i];
             ref readonly var dynLvlStruct = ref ModelEntityManager.GetLevelModelEntity(index);
             ref readonly MeshRecord assetHandle = ref MeshRecords[dynLvlStruct.AssetIndex];
-            var transformMatrix = dynLvlStruct.transformMatrix;
-            Se3DDrawModel(assetHandle, in dynLvlStruct.transformMatrix);
+            Se3DDrawModel(in assetHandle, in dynLvlStruct.transformMatrix);
         }
 
         int traDynCutoff = Math.Min(ModelEntityManager.TraDynModelPool.Pool.ActiveCountCutoff, traDynActiveInd.Length);
@@ -66,8 +63,7 @@ public class Se3DRenderer
             int index = traDynActiveInd[i];
             ref readonly var dynTraStruct = ref ModelEntityManager.GetTransientModelEntity(index);
             ref readonly MeshRecord assetHandle = ref MeshRecords[dynTraStruct.AssetIndex];
-            var transformMatrix = dynTraStruct.transformMatrix;
-            Se3DDrawModel(assetHandle, in dynTraStruct.transformMatrix);
+            Se3DDrawModel(in assetHandle, in dynTraStruct.transformMatrix);
         }
     }
 
@@ -105,7 +101,7 @@ public class Se3DRenderer
 
     }
 
-    public unsafe void Se3DDrawModel(MeshRecord mesh, in Matrix4x4 transformMatrix)
+    public void Se3DDrawModel(in MeshRecord mesh, in Matrix4x4 transformMatrix)
     {
         var gl = renderBuffer.gl;
         Se3DPoolComponent<PrimitiveRecord> primRecords = new Se3DPoolComponent<PrimitiveRecord>(AssetManager.PrimitiveRecords);
@@ -117,19 +113,30 @@ public class Se3DRenderer
             uniforms.SetUniform(shader.shaderProgramHandle, "model", in transformMatrix);
             var record = primRecords[i];
             SetTexturesActive(record);
-            uniforms.SetUniform(shader.shaderProgramHandle, "fTexture", 0);
-            Console.WriteLine($"VAO={renderBuffer.vao} | IdxStart={record.IndexStart} IdxCount={record.IndexCount} VtxStart={record.VertexStart}"); 
-            gl.GetInteger(GetPName.ElementArrayBufferBinding, out int boundEbo);
-            gl.GetBufferParameter(BufferTargetARB.ElementArrayBuffer, BufferPNameARB.BufferSize, out int eboBytes);
-            gl.GetBufferParameter(BufferTargetARB.ArrayBuffer, BufferPNameARB.BufferSize, out int vboBytes);
-            Console.WriteLine($"BoundEBO={boundEbo}, EBOBytes={eboBytes} (need {(record.IndexStart + record.IndexCount) * 4}), VBOBytes={vboBytes}");
-            gl.DrawElementsBaseVertex(
-                PrimitiveType.Triangles, 
-                record.IndexCount, 
-                DrawElementsType.UnsignedInt, 
-                (void*)(record.IndexStart * sizeof(uint)),
-                record.VertexStart
-            );
+            uniforms.SetUniform(shader.shaderProgramHandle, "baseTexture", 0);
+            //gl.GetInteger(GetPName.ElementArrayBufferBinding, out int boundEbo);
+            //gl.GetBufferParameter(BufferTargetARB.ElementArrayBuffer, BufferPNameARB.BufferSize, out int eboBytes);
+            //gl.GetBufferParameter(BufferTargetARB.ArrayBuffer, BufferPNameARB.BufferSize, out int vboBytes);
+            //Console.WriteLine($"BoundEBO={boundEbo}, EBOBytes={eboBytes} (need {(record.IndexStart + record.IndexCount) * 4}), VBOBytes={vboBytes}");
+            Se3DDrawVertexElements(gl, in record);
+        }
+    }
+
+    public void Se3DDrawModelWithLightmap(in MeshRecord mesh, in Matrix4x4 transformMatrix)
+    {
+        var gl = renderBuffer.gl;
+        Se3DPoolComponent<PrimitiveRecord> primRecords = new Se3DPoolComponent<PrimitiveRecord>(AssetManager.PrimitiveRecords);
+        gl.BindVertexArray(renderBuffer.vao);
+        SilkShader lightmapShader = shaderManager.LightmapShader;
+        lightmapShader.Use();
+        for(int i = mesh.PrimitiveStart; i < mesh.PrimitiveStart + mesh.PrimitiveCount; i++)
+        {
+            uniforms.SetUniform(lightmapShader.shaderProgramHandle, "model", in transformMatrix);
+            var record = primRecords[i];
+            SetTexturesActive(record);
+            uniforms.SetUniform(lightmapShader.shaderProgramHandle, "baseTexture", 0);
+            uniforms.SetUniform(lightmapShader.shaderProgramHandle, "lightmapTexture", 4); /// hardcode 4 for now, change this later
+            Se3DDrawVertexElements(gl, in record);
         }
     }
 
@@ -148,5 +155,19 @@ public class Se3DRenderer
         gl.ActiveTexture(TextureUnit.Texture0);
         gl.BindTexture(TextureTarget.Texture2D, textureID);
     }
+
+    public unsafe void Se3DDrawVertexElements(GL gl, in PrimitiveRecord record)
+    {
+        gl.DrawElementsBaseVertex(
+                PrimitiveType.Triangles, 
+                record.IndexCount, 
+                DrawElementsType.UnsignedInt, 
+                (void*)(record.IndexStart * sizeof(uint)),
+                record.VertexStart
+        );
+    }
 }
+
+
+
 

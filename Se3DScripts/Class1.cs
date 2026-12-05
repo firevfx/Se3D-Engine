@@ -36,22 +36,22 @@ public class SpawnTest : Se3DScript
             bool isMidair = bodyVelocity.Y < -0.5f;
             
             Camera camera = Camera.TPCam.camera;
-            Vector3 flatForward = Camera.GetNormalizedForward();
+
+            // flattened forward
+            Vector3 flatForward = Vector3.Normalize(new Vector3(camera.Forward.X, 0, camera.Forward.Z));
             Quaternion target = GetDirectionQuat(flatForward);
 
             /// The lower the third value, the more gradual the interpolation
             cube.Rotation = Quaternion.Slerp(cube.Rotation, target, lerpAmount);
 
-            /// calculate forward and right vector
-            Vector3 fwd = Vector3.Normalize(new Vector3(camera.Target.X - camera.Position.X, 0, camera.Target.Z - camera.Position.Z));
-            Vector3 right = Vector3.Cross(fwd, Vector3.UnitY);
-
+            /// right vector and direction
+            Vector3 right = camera.Right;
             Vector3 dir = Vector3.Zero;
             
             if(!isMidair)
             {
-                if(Se3DInput.IsKeyDown(Key.W)) dir += fwd;
-                if(Se3DInput.IsKeyDown(Key.S)) dir -= fwd;
+                if(Se3DInput.IsKeyDown(Key.W)) dir += flatForward;
+                if(Se3DInput.IsKeyDown(Key.S)) dir -= flatForward;
                 if(Se3DInput.IsKeyDown(Key.D)) dir += right;
                 if(Se3DInput.IsKeyDown(Key.A)) dir -= right;
 

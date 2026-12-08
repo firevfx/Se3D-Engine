@@ -7,4 +7,6 @@ public static class Se3DAlloc
     public const int VertexBufferAlloc = 1000000;
     public const int IndexBufferAlloc = 4000000;
 
+    public const int InstancedMatricesBufferAlloc = 40000;
+
 }

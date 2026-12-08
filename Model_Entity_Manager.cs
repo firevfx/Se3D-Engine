@@ -20,23 +20,26 @@ public static class ModelEntityManager
     public static ref ModelEntity GetLevelModelEntity(int slot) => ref _levelModels[slot].Base;
     public static ref ModelEntity GetTransientModelEntity(int slot) => ref _transientModels[slot].Base;
 
-    
+
+    // Amount of struct entities
+    public static int LevelEntityAmount;
+    public static int TransientEntityAmount;
 
     public static void BumpTransientGeneration(int slot) => _transientModels[slot].GenerationCounter++;
     
 
     public static void AssignStcLevelModel(Matrix4x4 Matrix, int fixedIndex, int assetInd)
     {
-
         LvlStcModelPool.AddActiveSlot(fixedIndex);
         StoreLevelAsset(Matrix, fixedIndex, assetInd);
-        
+        LevelEntityAmount++;
     }
 
     public static void AssignDynLevelModel(Matrix4x4 Matrix, int fixedIndex, int assetInd)
     {
         LvlDynModelPool.AddActiveSlot(fixedIndex);
         StoreLevelAsset(Matrix, fixedIndex, assetInd);
+        LevelEntityAmount++;
         
     }
 
@@ -46,6 +49,7 @@ public static class ModelEntityManager
         TraStcModelPool.RemoveFreeSlot(freeSlot);
         TraStcModelPool.AddActiveSlot(freeSlot);
         StoreTransientAsset(Matrix, freeSlot, assetInd);
+        TransientEntityAmount++;
         return freeSlot;
     }
 
@@ -55,6 +59,7 @@ public static class ModelEntityManager
         TraDynModelPool.RemoveFreeSlot(freeSlot);
         TraDynModelPool.AddActiveSlot(freeSlot);
         StoreTransientAsset(Matrix, freeSlot, assetInd);
+        TransientEntityAmount++;
         return freeSlot;
     }
 

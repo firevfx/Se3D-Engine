@@ -190,7 +190,7 @@ public static class Se3DPhysicsShapes
     {
         
         Se3DPoolComponent<LevelEntity<ModelEntity>> LvlModelEnts = new Se3DPoolComponent<LevelEntity<ModelEntity>>(ModelEntityManager.LevelModels);
-        Se3DPoolComponent<TransientEntity<ModelEntity>> TraModelEnts = new Se3DPoolComponent<TransientEntity<ModelEntity>>(ModelEntityManager.TransientModels);
+        Se3DPoolComponent<LevelEntity<InstancedModelEntity>> InstLvlModelEnts = new Se3DPoolComponent<LevelEntity<InstancedModelEntity>>(InstancedEntityManager.LevelInstModels);
         for(int i = 0; i < LvlModelEnts.Length; i++)
         {
             ref var lvlModelEnt = ref ModelEntityManager.GetLevelModelEntity(i);
@@ -214,7 +214,36 @@ public static class Se3DPhysicsShapes
            
 
         }
+
+        for(int i = 0; i < InstLvlModelEnts.Length; i++)
+        {
+            ref var instlvlModelEnt = ref InstancedEntityManager.GetInstLevelModelEntity(i);
+            for(int m = instlvlModelEnt.MatrixStartIndex; m < instlvlModelEnt.MatrixEndIndex; m++)
+            {
+                Matrix4x4 matrix = InstancedEntityManager.GetLevelMatrix(m);
+                Matrix4x4.Decompose(matrix, out Vector3 scale, out Quaternion rot, out Vector3 pos);
+                int assetIdx = instlvlModelEnt.AssetIndex;
+
+                /// Mapping the mesh's origin into the physics shape's center origin
+                Vector3 finalScale = CalculateBEPUScale(assetIdx, scale);
+                Vector3 finalPos = CalculateBEPUPosition(assetIdx, pos, scale, rot);
+
+                /// distance between the center origin of the shape and the object's origin;
+                Vector3 offset = CalculateBEPUOffset(assetIdx, scale);
+                BodyType bodyType = AssetManager.assetProps[assetIdx].type;
+                ShapeType shapeType = AssetManager.assetProps[assetIdx].shape;
+                Kind kind = Kind.Level;
+
+                /// assigns shape indices
+                int shapeIndex = ChooseShape(world, bodyType, shapeType, finalPos, rot, finalScale, offset, i, kind);
+                //instlvlModelEnt.ShapeIndex = shapeIndex; /// Will figute this part out later as to how to store the shape indicies
+            }
+            
+           
+
+        }
     }
+
 
     public static int ChooseShape(
         Se3DPhysicsWorld world,

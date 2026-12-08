@@ -81,9 +81,9 @@ class se3dEngine
          bufferSetup.WindowContextSetup(window);
 
          /// allocates huge vertex and index buffers here upon creation so they can be filled after
-         renderBuffer = new RenderBuffer(bufferSetup.gl, Se3DAlloc.VertexBufferAlloc, Se3DAlloc.IndexBufferAlloc);
+         renderBuffer = new RenderBuffer(bufferSetup.gl, Se3DAlloc.VertexBufferAlloc, Se3DAlloc.IndexBufferAlloc, Se3DAlloc.InstancedMatricesBufferAlloc);
 
-         //// ENABLE DEPTH
+         //// ENABLE DEPTH 
          renderBuffer.gl.Enable(EnableCap.DepthTest);
 
          SetupKeyboardInput();
@@ -91,11 +91,13 @@ class se3dEngine
          SetupAssetParsing(renderBuffer);
 
          /// tells the VAO how to read the data we will fill in subsequently
-         renderBuffer.SetVertexAttribPointers();
+         //renderBuffer.SetVertexAttribPointers();
+         //renderBuffer.SetInstVertexAttribPointers();
 
          /// fills our big master buffers with the data from when we parsed
          renderBuffer.FillMasterVertexBuffer();
          renderBuffer.FillMasterIndexBuffer();
+         renderBuffer.FillMasterInstancedVertexBuffer(); /// FILLS THE INSTANCED BUFFER
 
          
 
@@ -125,7 +127,8 @@ class se3dEngine
          bufferSetup.Clear();
          TPCam.camera.UpdateMatrices(shaderUniforms, shaderManager.RenderShader, currScreenWidth, currScreenHeight);
          TPCam.camera.UpdateMatrices(shaderUniforms, shaderManager.LightmapShader, currScreenWidth, currScreenHeight);
-         Renderer.Render(renderBuffer); /// DOES ALL RENDERING
+         TPCam.camera.UpdateMatrices(shaderUniforms, shaderManager.RenderInstShader, currScreenWidth, currScreenHeight);
+         Renderer.Render(); /// DOES ALL RENDERING
       }
 
       void OnFrameBufferResize(Vector2D<int> newSize)

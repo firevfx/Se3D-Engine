@@ -14,7 +14,7 @@ public static class Se3DInput
 
     public static Vector2 accumDelta;
 
-    public static IInputContext inputContext;
+    public static IInputContext? inputContext;
 
     internal static void SetupInput(IInputContext _inputContext)
     {

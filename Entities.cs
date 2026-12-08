@@ -68,13 +68,15 @@ public struct TransientEntity<T> where T : struct
 
 public struct InstancedModelEntity // Covers a POOL of instanced objects rather than one instanced objects as it needs a big transform matrix for everything.
 {
-    public Matrix4x4[] transformMatrices { get; set; }
+    public int MatrixStartIndex { get; init; }
+    public int MatrixEndIndex { get; init; }
     public int Count { get; set; }
-    public int[] shapeInds { get; set; }
+    //public int[] ShapeIndices { get; set; }
     public int AssetIndex;
-    public InstancedModelEntity(int assetInd, Matrix4x4[] transforms, int count)
+    public InstancedModelEntity(int assetInd, int start, int end, int count)
     {
-        transformMatrices = transforms;
+        MatrixStartIndex = start;
+        MatrixEndIndex = end;
         Count = count;
         AssetIndex = assetInd;
     }

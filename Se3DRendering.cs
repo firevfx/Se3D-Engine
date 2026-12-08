@@ -14,10 +14,10 @@ public class Se3DRenderer
         shaderManager = _shaderManager;
         uniforms = _uniforms;
     }
-    public void Render(RenderBuffer renderBuffer)
+    public void Render()
     {
         RenderModelPools();
-        //RenderInstancedModelPools();
+        RenderInstancedModelPools();
     }
      
     public void RenderModelPools()
@@ -67,7 +67,7 @@ public class Se3DRenderer
         }
     }
 
-    public void RenderInstancedModelPools(RenderBuffer renderBuffer)
+    public void RenderInstancedModelPools()
     {
         ///!!!!!
         //// Creates the optimized regular INSTANCED MODEL pool arrays, provides no out of bounds check and makes reading it much faster.
@@ -82,9 +82,12 @@ public class Se3DRenderer
         {
             int index = lvlStcInstActiveInd[i];
             ref readonly var stcLvlInstStruct = ref InstancedEntityManager.GetInstLevelModelEntity(index);
+            Console.WriteLine($"INSTANCED: {AssetManager.assetNames[stcLvlInstStruct.AssetIndex]}");
             ref readonly MeshRecord assetHandle = ref MeshRecords[stcLvlInstStruct.AssetIndex];
-            var transformMatrices = stcLvlInstStruct.transformMatrices;
-            Se3DDrawModelInstanced(assetHandle, transformMatrices, transformMatrices.Length);
+            var firstMatrix = (uint)stcLvlInstStruct.MatrixStartIndex;
+            var endMatrix = (uint)stcLvlInstStruct.MatrixEndIndex;
+            var count = endMatrix - firstMatrix;
+            Se3DDrawModelInstanced(in assetHandle, firstMatrix, count);
         }
 
         int traStcInstCutoff = Math.Min(InstancedEntityManager.TraStcInstModelPool.Pool.ActiveCountCutoff, traStcInstActiveInd.Length);
@@ -93,9 +96,10 @@ public class Se3DRenderer
             int index = traStcInstActiveInd[i];
             ref readonly var traStcInstStruct = ref InstancedEntityManager.GetInstTransientModelEntity(index);
             ref readonly MeshRecord assetHandle = ref MeshRecords[traStcInstStruct.AssetIndex];
-            int instCount = traStcInstStruct.Count;
-            var transformMatrices = traStcInstStruct.transformMatrices;
-            Se3DDrawModelInstanced(assetHandle, transformMatrices, instCount);
+            var firstMatrix = (uint)traStcInstStruct.MatrixStartIndex;
+            var endMatrix = (uint)traStcInstStruct.MatrixEndIndex;
+            var count = endMatrix - firstMatrix;
+            Se3DDrawModelInstanced(in assetHandle, firstMatrix, count);
         }
 
 
@@ -112,7 +116,7 @@ public class Se3DRenderer
         {
             uniforms.SetUniform(shader.shaderProgramHandle, "model", in transformMatrix);
             var record = primRecords[i];
-            SetTexturesActive(record);
+            SetTexturesActive(in record);
             uniforms.SetUniform(shader.shaderProgramHandle, "baseTexture", 0);
             //gl.GetInteger(GetPName.ElementArrayBufferBinding, out int boundEbo);
             //gl.GetBufferParameter(BufferTargetARB.ElementArrayBuffer, BufferPNameARB.BufferSize, out int eboBytes);
@@ -133,19 +137,34 @@ public class Se3DRenderer
         {
             uniforms.SetUniform(lightmapShader.shaderProgramHandle, "model", in transformMatrix);
             var record = primRecords[i];
-            SetTexturesActive(record);
+            SetTexturesActive(in record);
             uniforms.SetUniform(lightmapShader.shaderProgramHandle, "baseTexture", 0);
             uniforms.SetUniform(lightmapShader.shaderProgramHandle, "lightmapTexture", 4); /// hardcode 4 for now, change this later
             Se3DDrawVertexElements(gl, in record);
         }
     }
 
-    public void Se3DDrawModelInstanced(MeshRecord model, Matrix4x4[] transformMatrices, int count)
+    public void Se3DDrawModelInstanced(in MeshRecord mesh, uint firstMatrix, uint count)
     {
-        
+        var gl = renderBuffer.gl;
+        Se3DPoolComponent<PrimitiveRecord> primRecords = new Se3DPoolComponent<PrimitiveRecord>(AssetManager.PrimitiveRecords);
+        gl.BindVertexArray(renderBuffer.instanceVAO);
+        SilkShader shader = shaderManager.RenderInstShader;
+        shader.Use();
+        for(int i = mesh.PrimitiveStart; i < mesh.PrimitiveStart + mesh.PrimitiveCount; i++)
+        {
+            var record = primRecords[i];
+            SetTexturesActive(in record);
+            uniforms.SetUniform(shader.shaderProgramHandle, "baseTexture", 0);
+            //gl.GetInteger(GetPName.ElementArrayBufferBinding, out int boundEbo);
+            //gl.GetBufferParameter(BufferTargetARB.ElementArrayBuffer, BufferPNameARB.BufferSize, out int eboBytes);
+            //gl.GetBufferParameter(BufferTargetARB.ArrayBuffer, BufferPNameARB.BufferSize, out int vboBytes);
+            //Console.WriteLine($"BoundEBO={boundEbo}, EBOBytes={eboBytes} (need {(record.IndexStart + record.IndexCount) * 4}), VBOBytes={vboBytes}");
+            Se3DDrawInstancedElements(gl, in record, count, firstMatrix);
+        }
     }
 
-    public void SetTexturesActive(PrimitiveRecord record)
+    public void SetTexturesActive(in PrimitiveRecord record)
     {
         var gl = renderBuffer.gl;
         int materialInd = record.MaterialIndex;
@@ -159,11 +178,24 @@ public class Se3DRenderer
     public unsafe void Se3DDrawVertexElements(GL gl, in PrimitiveRecord record)
     {
         gl.DrawElementsBaseVertex(
-                PrimitiveType.Triangles, 
-                record.IndexCount, 
-                DrawElementsType.UnsignedInt, 
-                (void*)(record.IndexStart * sizeof(uint)),
-                record.VertexStart
+            PrimitiveType.Triangles, 
+            record.IndexCount, 
+            DrawElementsType.UnsignedInt, 
+            (void*)(record.IndexStart * sizeof(uint)),
+            record.VertexStart
+        );
+    }
+
+    public unsafe void Se3DDrawInstancedElements(GL gl, in PrimitiveRecord record, uint instCount, uint firstInstance)
+    {
+        gl.DrawElementsInstancedBaseVertexBaseInstance(
+            PrimitiveType.Triangles,
+            record.IndexCount,
+            DrawElementsType.UnsignedInt,
+            (void*)(record.IndexStart * sizeof(uint)),
+            instCount,
+            record.VertexStart,
+            firstInstance
         );
     }
 }

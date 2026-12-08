@@ -3,6 +3,8 @@ using Silk.NET.Maths;
 using Silk.NET.OpenGL;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using BepuUtilities;
+using SharpGLTF.Memory;
 
 
 public class RenderBuffer : IDisposable
@@ -10,28 +12,48 @@ public class RenderBuffer : IDisposable
     public GL gl { get; private set ;}
     public uint vbo { get; private set ;} // vertex buffer object
     public uint vao { get; private set ;} // vertex array object 
+
     public uint ebo { get; private set ;} // element buffer object
 
+    public uint instanceVBO { get; private set; }
+    public uint instanceVAO { get; private set; }
+    
     public Vertex[] MasterVertexBuffer { get; private set; }
     public uint[] MasterIndexBuffer { get; private set; }
 
     public int VertexBufferTracker = 0;
     public int IndexBufferTracker = 0;
     
-    public RenderBuffer(GL _gl, int vertexBufferAlloc, int indexBufferAlloc)
+    public RenderBuffer(GL _gl, int vertexBufferAlloc, int indexBufferAlloc, int instBufferAlloc)
     {
         gl = _gl;
         MasterVertexBuffer = new Vertex[vertexBufferAlloc];
         MasterIndexBuffer = new uint[indexBufferAlloc];
 
+        AllocateMasterVertexBuffer(vertexBufferAlloc);
+        AllocateMasterIndexBuffer(indexBufferAlloc);
+        AllocateMasterInstancedVertexBuffer(instBufferAlloc);
+
         vao = gl.GenVertexArray();
         gl.BindVertexArray(vao);
 
-        AllocateMasterVertexBuffer(vertexBufferAlloc);
-        AllocateMasterIndexBuffer(indexBufferAlloc);
-
         gl.BindBuffer(BufferTargetARB.ArrayBuffer, vbo);
         gl.BindBuffer(BufferTargetARB.ElementArrayBuffer, ebo);
+
+        SetVertexAttribPointers();
+
+
+        instanceVAO = gl.GenVertexArray();
+        gl.BindVertexArray(instanceVAO);
+
+        gl.BindBuffer(BufferTargetARB.ArrayBuffer, vbo);  
+        SetVertexAttribPointers();
+        gl.BindBuffer(BufferTargetARB.ElementArrayBuffer, ebo);
+
+        gl.BindBuffer(BufferTargetARB.ArrayBuffer, instanceVBO);
+        SetInstVertexAttribPointers();
+
+        gl.BindVertexArray(0);
   
     }
 
@@ -43,6 +65,21 @@ public class RenderBuffer : IDisposable
     public void AddIndexToBuffer(int i, uint index)
     {
         MasterIndexBuffer[IndexBufferTracker++] = index;
+    }
+
+    public unsafe void AllocateMasterInstancedVertexBuffer(int instVertexBufferAlloc)
+    {
+        uint matrixByteSize = GetByteSize<Matrix4x4>();
+        nuint instBufferSize = (nuint)instVertexBufferAlloc;
+        nuint totalByteSize = matrixByteSize * instBufferSize;
+
+        instanceVBO = gl.CreateBuffer();
+        gl.NamedBufferStorage(
+            instanceVBO,
+            totalByteSize,
+            null,
+            BufferStorageMask.DynamicStorageBit
+        );
     }
 
     public unsafe void AllocateMasterVertexBuffer(int vertexBufferAlloc)
@@ -67,6 +104,7 @@ public class RenderBuffer : IDisposable
         nuint totalByteSize = indexBufferSize * indexByteSize;
 
         ebo = gl.CreateBuffer();
+
         gl.NamedBufferStorage(
             ebo,
             totalByteSize,
@@ -74,8 +112,23 @@ public class RenderBuffer : IDisposable
             BufferStorageMask.DynamicStorageBit
         );
     }
+    
+    
+    /// All the fill methods here will have a ReadOnlySpan passed in later so it can be filled gradually
+    public void FillMasterInstancedVertexBuffer()
+    {
+        int instAmount = InstancedEntityManager.LvlInstTracker;
+        if(instAmount > 0)
+        {
+            gl.NamedBufferSubData(
+                instanceVBO,
+                0,
+                InstancedEntityManager.GetLevelMatrices(0, instAmount) /// does level matrices for now. 
+            );
+        }
+    }
 
-    public unsafe void FillMasterVertexBuffer()
+    public void FillMasterVertexBuffer()
     {
         if(VertexBufferTracker > 0)
         {
@@ -85,15 +138,15 @@ public class RenderBuffer : IDisposable
                 VertexBufferTracker
             );
 
-            gl.BufferSubData(
-                BufferTargetARB.ArrayBuffer,
+            gl.NamedBufferSubData(
+                vbo,
                 0,
                 masterVertexBufferSlice
             );
         }
     }
 
-    public unsafe void FillMasterIndexBuffer()
+    public void FillMasterIndexBuffer()
     {
         if(IndexBufferTracker > 0)
         {
@@ -103,8 +156,8 @@ public class RenderBuffer : IDisposable
                 IndexBufferTracker
             );
 
-            gl.BufferSubData(
-                BufferTargetARB.ElementArrayBuffer,
+            gl.NamedBufferSubData(
+                ebo,
                 0,
                 masterIndexBufferSlice
             );
@@ -137,6 +190,21 @@ public class RenderBuffer : IDisposable
 
     }
 
+    public unsafe void SetInstVertexAttribPointers()
+    {
+        uint vector4Size = GetByteSize<Vector4>();
+        uint matrix4x4Size = GetByteSize<Matrix4x4>();
+
+        for(uint i = 0; i < 4; i++)
+        {
+            /// tells the instance VAO how to interpret your vertex buffer data
+            gl.VertexAttribPointer(4 + i, 4, VertexAttribPointerType.Float, false, matrix4x4Size, (void*)(i * vector4Size)); //  POSITION
+            gl.EnableVertexAttribArray(4 + i);
+            gl.VertexAttribDivisor(4 + i, 1);
+
+        }
+    }
+
     public uint GetByteSize<T>() where T : unmanaged
     {
         return (uint)Unsafe.SizeOf<T>();
@@ -145,6 +213,7 @@ public class RenderBuffer : IDisposable
     public void Dispose()
     {
         gl.DeleteBuffer(vbo);
+        gl.DeleteBuffer(instanceVBO);
     }
 
 

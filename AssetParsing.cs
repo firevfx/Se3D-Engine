@@ -51,6 +51,8 @@ public static class Se3DAssetParser
             IList<Vector2> uv1 = null;
             if (meshUV1Accessor != null) uv1 = meshUV1Accessor.AsVector2Array();
 
+            Console.WriteLine($"{glbMesh.Name}: uv1[0]={uv1?[0]} uv1[1]={uv1?[1]} uv1[2]={uv1?[2]}");
+
             IList<Vector3> normals = meshNormalAccessor.AsVector3Array();
 
             int vertexCount = positions.Count;
@@ -62,6 +64,8 @@ public static class Se3DAssetParser
                     Normal = normals[i],
                     TexCoords0 = uv0 != null ? uv0[i] : Vector2.Zero,
                     TexCoords1 = uv1 != null ? uv1[i] : Vector2.Zero
+                    //TexCoords0 = uv0[i],
+                    //TexCoords1 = uv1[i]
                 };
                 renderBuffer.AddVertexToBuffer(i, vertex);
             }
@@ -70,6 +74,7 @@ public static class Se3DAssetParser
             {
                 renderBuffer.AddIndexToBuffer(i, indices[i]);
             }
+
 
 
 
@@ -179,6 +184,7 @@ public static class Se3DAssetParser
 
         /// fixed index for level assets here
         int fixedStructIndex;
+        int fixedInstStructIndex;
         int fixedAssetIndex = AssetManager.LevelAssetCounter + AssetManager.TransientAssetCounter;
 
         //// THIS SETS THE STRUCT INDEX TO the associated counters from asset manager so it can carry across parsing and line up.
@@ -186,10 +192,12 @@ public static class Se3DAssetParser
         if(isLevel)
         {
             fixedStructIndex = AssetManager.LevelAssetCounter;
+            fixedInstStructIndex = InstancedEntityManager.LevelInstEntityAmount;
         }
         else
         {
             fixedStructIndex = AssetManager.TransientAssetCounter;
+            fixedInstStructIndex = InstancedEntityManager.TransientInstEntityAmount;
         }
     
         var groupedMeshes = root.LogicalNodes 
@@ -269,13 +277,12 @@ public static class Se3DAssetParser
             /// grabs each node's matrices, TRANSPOSES THEM HERE, and adds them to the temporary list
             foreach(Node node in group)
             {
-                Matrix4x4 transposedMatr = Matrix4x4.Transpose(node.WorldMatrix); /// transposing it here for now
-                instanceMatrices.Add(transposedMatr);
+                instanceMatrices.Add(node.WorldMatrix);
             }
 
             if(isLevel)
             {
-                SetupInstLevelAsset(fixedAssetIndex, instanceMatrices.ToArray(), fixedStructIndex);
+                SetupInstLevelAsset(fixedAssetIndex, instanceMatrices.ToArray(), fixedInstStructIndex);
                 Console.WriteLine($"INSTANCED ASSET SETUP: {assetName}");
             }
 
@@ -290,7 +297,7 @@ public static class Se3DAssetParser
             AssetManager.AddCustomProps(props, fixedAssetIndex);
             
 
-            fixedStructIndex++; 
+            fixedInstStructIndex++; 
             fixedAssetIndex++;
         }
     } 

@@ -34,14 +34,14 @@ public class RenderBuffer : IDisposable
         AllocateMasterVertexBuffer(MasterBuffers.VertexBufferAlloc);
         AllocateMasterIndexBuffer(MasterBuffers.IndexBufferAlloc);
         AllocateMasterInstancedVertexBuffer(MasterBuffers.InstanceBufferAlloc);
+        AllocateMasterPositionsBuffer(MasterBuffers.VertexBufferAlloc);
 
         vao = gl.GenVertexArray();
         gl.BindVertexArray(vao);
 
-        //gl.BindBuffer(BufferTargetARB.ArrayBuffer, positionsVBO);
-        //gl.BindBuffer(BufferTargetARB.ElementArrayBuffer, ebo);
+        gl.BindBuffer(BufferTargetARB.ArrayBuffer, positionsVBO);
 
-        //SetPositionPointers();
+        SetPositionPointers();
 
         gl.BindBuffer(BufferTargetARB.ArrayBuffer, vbo);
         gl.BindBuffer(BufferTargetARB.ElementArrayBuffer, ebo);
@@ -52,6 +52,8 @@ public class RenderBuffer : IDisposable
         instanceVAO = gl.GenVertexArray();
         gl.BindVertexArray(instanceVAO);
 
+        gl.BindBuffer(BufferTargetARB.ArrayBuffer, positionsVBO);
+        SetPositionPointers();
         gl.BindBuffer(BufferTargetARB.ArrayBuffer, vbo);  
         SetVertexAttribPointers();
         gl.BindBuffer(BufferTargetARB.ElementArrayBuffer, ebo);
@@ -93,6 +95,21 @@ public class RenderBuffer : IDisposable
         );
     }
 
+    public unsafe void AllocateMasterPositionsBuffer(int vertexBufferAlloc)
+    {
+        uint posByteSize = GetByteSize<Vector3>();
+        nuint posBufferSize = (nuint)vertexBufferAlloc;
+        nuint totalByteSize = posBufferSize * posByteSize;
+
+        positionsVBO = gl.CreateBuffer();
+        gl.NamedBufferStorage(
+            positionsVBO,
+            totalByteSize,
+            null,
+            BufferStorageMask.DynamicStorageBit
+        );
+    }
+
     public unsafe void AllocateMasterIndexBuffer(int indexBufferAlloc)
     {
         uint indexByteSize = GetByteSize<uint>();
@@ -124,6 +141,26 @@ public class RenderBuffer : IDisposable
         }
     }
 
+    public void FillMasterPositionsBuffer()
+    {
+        if(MasterBuffers.PositionsBufferTracker > 0)
+        {
+            ReadOnlySpan<Vector3> masterPositionsSlice = new ReadOnlySpan<Vector3>(
+                MasterBuffers.MasterPositionsBuffer,
+                0,
+                MasterBuffers.PositionsBufferTracker
+            );
+
+            gl.NamedBufferSubData(
+                positionsVBO,
+                0,
+                masterPositionsSlice
+            );
+        }
+
+        
+    }
+
     public void FillMasterVertexBuffer()
     {
         if(MasterBuffers.VertexBufferTracker > 0)
@@ -147,6 +184,7 @@ public class RenderBuffer : IDisposable
         if(MasterBuffers.IndexBufferTracker > 0)
         {
             ReadOnlySpan<uint> masterIndexBufferSlice = new ReadOnlySpan<uint>(
+     
                 MasterBuffers.MasterIndexBuffer, 
                 0, 
                 MasterBuffers.IndexBufferTracker
@@ -169,10 +207,6 @@ public class RenderBuffer : IDisposable
         uint offset = 0;
 
         /// tells the VAO how to interpret your vertex buffer data
-        gl.VertexAttribPointer(0, 3, VertexAttribPointerType.Float, false, stride, (void*)offset); // POSITION
-        gl.EnableVertexAttribArray(0);
-        offset += vector3Size; 
-
         gl.VertexAttribPointer(1, 3, VertexAttribPointerType.Float, false, stride, (void*)offset); // NORMAL
         gl.EnableVertexAttribArray(1);
         offset += vector3Size; 
@@ -188,6 +222,7 @@ public class RenderBuffer : IDisposable
     public unsafe void SetPositionPointers()
     {
         gl.VertexAttribPointer(0, 3, VertexAttribPointerType.Float, false, GetByteSize<Vector3>(), (void*)0); //  POSITION
+        gl.EnableVertexAttribArray(0);
     }
 
     public unsafe void SetInstVertexAttribPointers()

@@ -236,7 +236,7 @@ public static class Se3DPhysicsShapes
             Kind kind = Kind.Level;
 
             /// assigns shape indices
-            int shapeIndex = ChooseSimpleShape(world, bodyType, shapeType, finalPos, rot, finalScale, offset, i, kind);
+            int shapeIndex = ApplySimpleShape(world, bodyType, shapeType, finalPos, rot, finalScale, offset, i, kind);
             lvlModelEnt.ShapeIndex = shapeIndex;
            
 
@@ -262,14 +262,14 @@ public static class Se3DPhysicsShapes
                 Kind kind = Kind.Level;
 
                 /// assigns shape indices
-                int shapeIndex = ChooseSimpleShape(world, bodyType, shapeType, finalPos, rot, finalScale, offset, i, kind);
+                int shapeIndex = ApplySimpleShape(world, bodyType, shapeType, finalPos, rot, finalScale, offset, i, kind);
                 //instlvlModelEnt.ShapeIndex = shapeIndex; /// Will figute this part out later as to how to store the shape indicies
             }
         
         }
     }
 
-    public static void SetupCustomPhysicsShapes(Se3DPhysicsWorld world, MasterBuffers masterBuffers)
+    public static void SetupComplexPhysicsShapes(Se3DPhysicsWorld world, MasterBuffers masterBuffers)
     {
         
         Se3DPoolComponent<LevelEntity<ModelEntity>> LvlModelEnts = new Se3DPoolComponent<LevelEntity<ModelEntity>>(ModelEntityManager.LevelModels);
@@ -294,7 +294,7 @@ public static class Se3DPhysicsShapes
             Span<Vector3> points = masterBuffers.GetVerticesFromMesh(meshRecord);
 
             /// assigns shape indices
-            int shapeIndex = ChooseCustomShape(world, bodyType, shapeType, finalPos, rot, offset, i, kind, points);
+            int shapeIndex = ApplyCustomShape(world, bodyType, shapeType, finalPos, rot, offset, i, kind, points);
             lvlModelEnt.ShapeIndex = shapeIndex;
            
 
@@ -322,14 +322,14 @@ public static class Se3DPhysicsShapes
                 Span<Vector3> points = masterBuffers.GetVerticesFromMesh(meshRecord);
 
                 /// assigns shape indices
-                int shapeIndex = ChooseCustomShape(world, bodyType, shapeType, finalPos, rot, offset, i, kind, points);
+                int shapeIndex = ApplyCustomShape(world, bodyType, shapeType, finalPos, rot, offset, i, kind, points);
                 //instlvlModelEnt.ShapeIndex = shapeIndex; /// Will figute this part out later as to how to store the shape indicies
             }
         
         }
     }
 
-    public static int ChooseCustomShape(
+    public static int ApplyCustomShape(
         Se3DPhysicsWorld world,
         BodyType bodyType,
         ShapeType shapeType, 
@@ -371,7 +371,7 @@ public static class Se3DPhysicsShapes
     }
 
 
-    public static int ChooseSimpleShape(
+    public static int ApplySimpleShape(
         Se3DPhysicsWorld world,
         BodyType bodyType,
         ShapeType shapeType, 

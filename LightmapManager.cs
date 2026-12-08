@@ -40,7 +40,7 @@ public class LightmapImageContext
         gl.TexImage2D(
             TextureTarget.Texture2D, 
             0,
-            InternalFormat.Rgba,
+            InternalFormat.Srgb8Alpha8,
             width,
             height,
             0, // leftover

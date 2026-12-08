@@ -91,21 +91,18 @@ class se3dEngine
          //// ENABLE DEPTH 
          renderBuffer.gl.Enable(EnableCap.DepthTest);
 
+         /// Fragment shader converts linear to sRGB in the framebuffer
+         renderBuffer.gl.Enable(EnableCap.FramebufferSrgb);
+         
          SetupKeyboardInput();
 
          SetupAssetParsing(renderBuffer);
-
-         /// tells the VAO how to read the data we will fill in subsequently
-         //renderBuffer.SetVertexAttribPointers();
-         //renderBuffer.SetInstVertexAttribPointers();
 
          /// fills our big master buffers with the data from when we parsed
          renderBuffer.FillMasterVertexBuffer();
          renderBuffer.FillMasterIndexBuffer();
          renderBuffer.FillMasterInstancedVertexBuffer(); /// FILLS THE INSTANCED BUFFER
-
-         
-
+         renderBuffer.FillMasterPositionsBuffer();
 
          SetupMaterialsAndShaders();
          SecureAssets();
@@ -224,7 +221,7 @@ class se3dEngine
       {
          /// For now, here, it sets up the physics shapes but this will be put elsewhere or change later
          Se3DPhysicsShapes.SetupSimplePhysicsShapes(physicsWorld); 
-         Se3DPhysicsShapes.SetupCustomPhysicsShapes(physicsWorld, masterBuffers);
+         Se3DPhysicsShapes.SetupComplexPhysicsShapes(physicsWorld, masterBuffers);
       }
 
       void SetupGameScripts()

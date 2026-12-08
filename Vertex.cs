@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 [StructLayout(LayoutKind.Sequential)]
 public struct VertexAttributes
 {   
-    public Vector3 Position;
+    //public Vector3 Position;
     public Vector3 Normal;
     public Vector2 TexCoords0;
     public Vector2 TexCoords1; /// for lightmap

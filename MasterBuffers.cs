@@ -9,6 +9,7 @@ public class MasterBuffers
 
     public int VertexBufferTracker = 0;
     public int IndexBufferTracker = 0;
+    public int PositionsBufferTracker = 0;
 
     public int InstanceBufferAlloc;
     public int VertexBufferAlloc;
@@ -32,6 +33,11 @@ public class MasterBuffers
     public void AddIndexToBuffer(uint index)
     {
         MasterIndexBuffer[IndexBufferTracker++] = index;
+    }
+
+    public void AddPositionToBuffer(Vector3 pos)
+    {
+        MasterPositionsBuffer[PositionsBufferTracker++] = pos;
     }
 
 

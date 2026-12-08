@@ -60,14 +60,13 @@ public static class Se3DAssetParser
             for(int i = 0; i < vertexCount; i++)
             {
                 VertexAttributes vertex = new VertexAttributes {
-                    Position = positions[i],
                     Normal = normals[i],
                     TexCoords0 = uv0 != null ? uv0[i] : Vector2.Zero,
                     TexCoords1 = uv1 != null ? uv1[i] : Vector2.Zero
-                    //TexCoords0 = uv0[i],
-                    //TexCoords1 = uv1[i]
                 };
+                renderBuffer.MasterBuffers.AddPositionToBuffer(positions[i]);
                 renderBuffer.MasterBuffers.AddVertexToBuffer(vertex);
+
             }
 
             for(int i = 0; i < indices.Count; i++)
@@ -78,7 +77,7 @@ public static class Se3DAssetParser
 
 
 
-            int triCount = indices.Count / 3;
+            //int triCount = indices.Count / 3;
             
             float[] verticesArray = new float[vertexCount * 3];
             ushort[] indicesArray = new ushort[indices.Count];

@@ -27,7 +27,7 @@ public struct Se3DObjectCollider
         (Vector3 finalPos, Vector3 finalScale, Vector3 offset) = 
             Se3DPhysicsShapes.CalculateBEPUTransforms(obj.AssetIndex, obj.Position, obj.Rotation, obj.Scale);
         
-        int shapeIndex = Se3DPhysicsShapes.ChooseShape(
+        int shapeIndex = Se3DPhysicsShapes.ChooseSimpleShape(
             world,
             BodyType,
             ShapeType,

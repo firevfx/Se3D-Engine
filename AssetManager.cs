@@ -2,9 +2,6 @@ using System.Collections.Frozen;
 
 public static class AssetManager
 {
-
-   
-    
     private static FrozenDictionary<string, int> masterAssetNameSlots = null!;
     public static IReadOnlyDictionary<string, int> masterAssetQuery => masterAssetNameSlots;
 
@@ -29,6 +26,9 @@ public static class AssetManager
     public static int PrimitiveTracker = 0;
     public static int MeshTracker = 0;
 
+    public static ref MeshRecord GetMeshRecord(int i) => ref MeshRecords[i];
+    public static ref PrimitiveRecord GetPrimitiveRecord(int i) => ref PrimitiveRecords[i];
+
     public static void AddPrimitiveRecord(PrimitiveRecord record)
     {
         PrimitiveRecords[PrimitiveTracker] = record;
@@ -42,11 +42,7 @@ public static class AssetManager
         MeshTracker++;
     }
 
-    public static MeshRecord GetMeshRecord(int i)
-    {
-        return MeshRecords[i];
-    }
-
+ 
     public static void AddAssetInfo(string assetName, int indexToAdd, bool isLevel)
     {
 

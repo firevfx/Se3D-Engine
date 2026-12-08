@@ -6,7 +6,9 @@ public enum ShapeType
     Plane,
     Sphere,
     Capsule,
-    Cylinder
+    Cylinder,
+    Convex,
+    Mesh
 }
 
 public enum BodyType

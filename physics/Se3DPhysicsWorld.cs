@@ -10,6 +10,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 
 using Se3D.PhysicsHandles;
+using System.Reflection.Metadata.Ecma335;
 
 public class Se3DPhysicsWorld
 {
@@ -113,6 +114,12 @@ public class Se3DPhysicsWorld
             Matrix4x4 m = Conversions.ConvertToMatrix(finalPos, orientation, scale);
             tempModelEntity.transformMatrix = m;
         }
+    }
+
+    public ConvexHull CreateConvex(Span<Vector3> points)
+    {
+        ConvexHullHelper.CreateShape(points, simBuffer, out Vector3 _, out ConvexHull hull);
+        return hull;
     }
 
     public void SetBodyVelocity(int index, Vector3 vel)

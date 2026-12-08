@@ -10,6 +10,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 
 using Se3D.PhysicsHandles;
+using System.Linq.Expressions;
 
 public static class Se3DPhysicsShapes
 {
@@ -36,6 +37,17 @@ public static class Se3DPhysicsShapes
     }
 
     static TypedIndex GetOrAddShape<T>(Simulation sim, ShapeType type, Vector3 scale, T shape)  where T : unmanaged, IConvexShape
+    {
+        int index = CheckTypedIndex(type, scale);
+        if(index != -1) return typedIndices[index];
+        TypedIndex newTypedInd = sim.Shapes.Add(shape);
+        if(UniqueAmount == typedIndices.Length-1) throw new Exception("Hit the limit for physics shapes");
+        AddToDatabase(scale, newTypedInd, type);
+        return newTypedInd;
+
+    }
+
+    static TypedIndex GetOrAddShape<T>(Simulation sim, ShapeType type, Vector3 scale, T shape, int _ = default)  where T : unmanaged, ICompoundShape
     {
         int index = CheckTypedIndex(type, scale);
         if(index != -1) return typedIndices[index];
@@ -86,6 +98,21 @@ public static class Se3DPhysicsShapes
         );
         BodyHandle bodyHandle = sim.Bodies.Add(description);
         return bodyHandle;
+    }
+
+    public static StaticHandle CreateStaticConvexHull(Se3DPhysicsWorld world, Simulation sim, Span<Vector3> points, Vector3 pos, Quaternion rot)
+    {
+        var convex = world.CreateConvex(points);
+        TypedIndex convexShapeIndex = sim.Shapes.Add(convex);
+        return CreateStaticDescription(sim, convexShapeIndex, pos, rot);
+    }
+
+    public static BodyHandle CreateDynamicConvexHull(Se3DPhysicsWorld world, Simulation sim, Span<Vector3> points, Vector3 pos, Quaternion rot, float mass = 1.0f)
+    {
+        var convex = world.CreateConvex(points);
+        var convexInertia = convex.ComputeInertia(mass);
+        TypedIndex convexShapeIndex = sim.Shapes.Add(convex);
+        return CreateDynamicBodyDescription(sim, convexShapeIndex, pos, rot, convexInertia);
     }
     
 
@@ -186,7 +213,7 @@ public static class Se3DPhysicsShapes
     }
 
 
-    public static void SetupPhysicsShapes(Se3DPhysicsWorld world)
+    public static void SetupSimplePhysicsShapes(Se3DPhysicsWorld world)
     {
         
         Se3DPoolComponent<LevelEntity<ModelEntity>> LvlModelEnts = new Se3DPoolComponent<LevelEntity<ModelEntity>>(ModelEntityManager.LevelModels);
@@ -209,7 +236,7 @@ public static class Se3DPhysicsShapes
             Kind kind = Kind.Level;
 
             /// assigns shape indices
-            int shapeIndex = ChooseShape(world, bodyType, shapeType, finalPos, rot, finalScale, offset, i, kind);
+            int shapeIndex = ChooseSimpleShape(world, bodyType, shapeType, finalPos, rot, finalScale, offset, i, kind);
             lvlModelEnt.ShapeIndex = shapeIndex;
            
 
@@ -235,17 +262,116 @@ public static class Se3DPhysicsShapes
                 Kind kind = Kind.Level;
 
                 /// assigns shape indices
-                int shapeIndex = ChooseShape(world, bodyType, shapeType, finalPos, rot, finalScale, offset, i, kind);
+                int shapeIndex = ChooseSimpleShape(world, bodyType, shapeType, finalPos, rot, finalScale, offset, i, kind);
                 //instlvlModelEnt.ShapeIndex = shapeIndex; /// Will figute this part out later as to how to store the shape indicies
             }
-            
-           
-
+        
         }
     }
 
+    public static void SetupCustomPhysicsShapes(Se3DPhysicsWorld world, MasterBuffers masterBuffers)
+    {
+        
+        Se3DPoolComponent<LevelEntity<ModelEntity>> LvlModelEnts = new Se3DPoolComponent<LevelEntity<ModelEntity>>(ModelEntityManager.LevelModels);
+        Se3DPoolComponent<LevelEntity<InstancedModelEntity>> InstLvlModelEnts = new Se3DPoolComponent<LevelEntity<InstancedModelEntity>>(InstancedEntityManager.LevelInstModels);
+        for(int i = 0; i < LvlModelEnts.Length; i++)
+        {
+            ref var lvlModelEnt = ref ModelEntityManager.GetLevelModelEntity(i);
+            Matrix4x4 m = lvlModelEnt.transformMatrix;
+            Matrix4x4.Decompose(m, out Vector3 scale, out Quaternion rot, out Vector3 pos);
+            int assetIdx = lvlModelEnt.AssetIndex;
 
-    public static int ChooseShape(
+            /// Mapping the mesh's origin into the physics shape's center origin
+            Vector3 finalPos = CalculateBEPUPosition(assetIdx, pos, scale, rot);
+
+            /// distance between the center origin of the shape and the object's origin;
+            Vector3 offset = CalculateBEPUOffset(assetIdx, scale);
+            BodyType bodyType = AssetManager.assetProps[assetIdx].type;
+            ShapeType shapeType = AssetManager.assetProps[assetIdx].shape;
+            Kind kind = Kind.Level;
+
+            var meshRecord = AssetManager.GetMeshRecord(assetIdx);
+            Span<Vector3> points = masterBuffers.GetVerticesFromMesh(meshRecord);
+
+            /// assigns shape indices
+            int shapeIndex = ChooseCustomShape(world, bodyType, shapeType, finalPos, rot, offset, i, kind, points);
+            lvlModelEnt.ShapeIndex = shapeIndex;
+           
+
+        }
+
+        for(int i = 0; i < InstLvlModelEnts.Length; i++)
+        {
+            ref var instlvlModelEnt = ref InstancedEntityManager.GetInstLevelModelEntity(i);
+            for(int m = instlvlModelEnt.MatrixStartIndex; m < instlvlModelEnt.MatrixEndIndex; m++)
+            {
+                Matrix4x4 matrix = InstancedEntityManager.GetLevelMatrix(m);
+                Matrix4x4.Decompose(matrix, out Vector3 scale, out Quaternion rot, out Vector3 pos);
+                int assetIdx = instlvlModelEnt.AssetIndex;
+
+                /// Mapping the mesh's origin into the physics shape's center origin
+                Vector3 finalPos = CalculateBEPUPosition(assetIdx, pos, scale, rot);
+
+                /// distance between the center origin of the shape and the object's origin;
+                Vector3 offset = CalculateBEPUOffset(assetIdx, scale);
+                BodyType bodyType = AssetManager.assetProps[assetIdx].type;
+                ShapeType shapeType = AssetManager.assetProps[assetIdx].shape;
+                Kind kind = Kind.Level;
+
+                var meshRecord = AssetManager.GetMeshRecord(assetIdx);
+                Span<Vector3> points = masterBuffers.GetVerticesFromMesh(meshRecord);
+
+                /// assigns shape indices
+                int shapeIndex = ChooseCustomShape(world, bodyType, shapeType, finalPos, rot, offset, i, kind, points);
+                //instlvlModelEnt.ShapeIndex = shapeIndex; /// Will figute this part out later as to how to store the shape indicies
+            }
+        
+        }
+    }
+
+    public static int ChooseCustomShape(
+        Se3DPhysicsWorld world,
+        BodyType bodyType,
+        ShapeType shapeType, 
+        Vector3 pos, 
+        Quaternion rot, 
+        Vector3 offset,
+        int i, 
+        Kind kind,
+        Span<Vector3> points
+    )
+
+    {
+        ShapeManager set = world.shapeManager;
+
+        int shapeIndex = -1;
+
+        switch (bodyType, shapeType)
+        {
+            case (BodyType.Static, ShapeType.Convex): 
+                shapeIndex = set.StoreStaticHandle(
+                    i,
+                    CreateStaticConvexHull(world, world.sim, points, pos, rot),
+                    kind
+                );
+                break;
+            
+            case (BodyType.Dynamic, ShapeType.Convex): 
+                shapeIndex = set.StoreDynamicHandle(
+                    i,
+                    CreateDynamicConvexHull(world, world.sim, points, pos, rot),
+                    kind,
+                    offset
+                );
+                break;
+        }
+
+        return shapeIndex;
+
+    }
+
+
+    public static int ChooseSimpleShape(
         Se3DPhysicsWorld world,
         BodyType bodyType,
         ShapeType shapeType, 
@@ -322,6 +448,14 @@ public static class Se3DPhysicsShapes
                 break;
             
             case (BodyType.Static, ShapeType.Cylinder):
+                shapeIndex = set.StoreStaticHandle(
+                    i,
+                    CreateStaticCylinder(world.sim, pos, rot, scale),
+                    kind
+                );
+                break;
+            
+            case (BodyType.Static, ShapeType.Convex):
                 shapeIndex = set.StoreStaticHandle(
                     i,
                     CreateStaticCylinder(world.sim, pos, rot, scale),

@@ -20,8 +20,8 @@ public static class Se3DAssetParser
 
         for(int p = 0; p < primCount; p++)
         {
-            int firstIndex = renderBuffer.IndexBufferTracker;
-            int firstVertex = renderBuffer.VertexBufferTracker;
+            int firstIndex = renderBuffer.MasterBuffers.IndexBufferTracker;
+            int firstVertex = renderBuffer.MasterBuffers.VertexBufferTracker;
 
 
             var primitive = glbMesh.Primitives[p];
@@ -59,7 +59,7 @@ public static class Se3DAssetParser
 
             for(int i = 0; i < vertexCount; i++)
             {
-                Vertex vertex = new Vertex {
+                VertexAttributes vertex = new VertexAttributes {
                     Position = positions[i],
                     Normal = normals[i],
                     TexCoords0 = uv0 != null ? uv0[i] : Vector2.Zero,
@@ -67,12 +67,12 @@ public static class Se3DAssetParser
                     //TexCoords0 = uv0[i],
                     //TexCoords1 = uv1[i]
                 };
-                renderBuffer.AddVertexToBuffer(i, vertex);
+                renderBuffer.MasterBuffers.AddVertexToBuffer(vertex);
             }
 
             for(int i = 0; i < indices.Count; i++)
             {
-                renderBuffer.AddIndexToBuffer(i, indices[i]);
+                renderBuffer.MasterBuffers.AddIndexToBuffer(indices[i]);
             }
 
 
@@ -133,6 +133,7 @@ public static class Se3DAssetParser
                 IndexStart = (uint)firstIndex,
                 IndexCount = (uint)indices.Count,
                 VertexStart = firstVertex,
+                VertexCount = vertexCount, /// hopefully this is the accurate vertex count
                 MaterialIndex = freeMatSlot  
             };
 

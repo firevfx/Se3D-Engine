@@ -27,7 +27,10 @@ class se3dEngine
        
       IWindow window = null;
       BufferContextSetup bufferSetup = new BufferContextSetup();
+
+      MasterBuffers masterBuffers = null;
       RenderBuffer renderBuffer = null;
+
       Se3DRenderer Renderer = null;
       LightmapImageContext lightmapContext;
       ShaderManager shaderManager = null;
@@ -80,8 +83,10 @@ class se3dEngine
       {
          bufferSetup.WindowContextSetup(window);
 
+         masterBuffers = new MasterBuffers(Se3DAlloc.VertexBufferAlloc, Se3DAlloc.IndexBufferAlloc, Se3DAlloc.InstancedMatricesBufferAlloc);
+
          /// allocates huge vertex and index buffers here upon creation so they can be filled after
-         renderBuffer = new RenderBuffer(bufferSetup.gl, Se3DAlloc.VertexBufferAlloc, Se3DAlloc.IndexBufferAlloc, Se3DAlloc.InstancedMatricesBufferAlloc);
+         renderBuffer = new RenderBuffer(bufferSetup.gl, masterBuffers);
 
          //// ENABLE DEPTH 
          renderBuffer.gl.Enable(EnableCap.DepthTest);
@@ -218,7 +223,8 @@ class se3dEngine
       void SetupPhysicsShapes()
       {
          /// For now, here, it sets up the physics shapes but this will be put elsewhere or change later
-         Se3DPhysicsShapes.SetupPhysicsShapes(physicsWorld); 
+         Se3DPhysicsShapes.SetupSimplePhysicsShapes(physicsWorld); 
+         Se3DPhysicsShapes.SetupCustomPhysicsShapes(physicsWorld, masterBuffers);
       }
 
       void SetupGameScripts()

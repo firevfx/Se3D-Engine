@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 
 /// Useful for the switch to Silk.NET later
 [StructLayout(LayoutKind.Sequential)]
-public struct Vertex
+public struct VertexAttributes
 {   
     public Vector3 Position;
     public Vector3 Normal;

@@ -116,10 +116,10 @@ public class Se3DPhysicsWorld
         }
     }
 
-    public ConvexHull CreateConvex(Span<Vector3> points)
+    public (ConvexHull, Vector3) CreateConvex(Span<Vector3> points)
     {
-        ConvexHullHelper.CreateShape(points, simBuffer, out Vector3 _, out ConvexHull hull);
-        return hull;
+        ConvexHullHelper.CreateShape(points, simBuffer, out Vector3 center, out ConvexHull hull);
+        return (hull, center);
     }
 
     public void SetBodyVelocity(int index, Vector3 vel)

@@ -220,8 +220,7 @@ class se3dEngine
       void SetupPhysicsShapes()
       {
          /// For now, here, it sets up the physics shapes but this will be put elsewhere or change later
-         Se3DPhysicsShapes.SetupSimplePhysicsShapes(physicsWorld); 
-         Se3DPhysicsShapes.SetupComplexPhysicsShapes(physicsWorld, masterBuffers);
+         Se3DPhysicsShapes.SetupPhysicsShapes(physicsWorld, masterBuffers); 
       }
 
       void SetupGameScripts()

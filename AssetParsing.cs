@@ -74,58 +74,6 @@ public static class Se3DAssetParser
                 renderBuffer.MasterBuffers.AddIndexToBuffer(indices[i]);
             }
 
-
-
-
-            //int triCount = indices.Count / 3;
-            
-            float[] verticesArray = new float[vertexCount * 3];
-            ushort[] indicesArray = new ushort[indices.Count];
-
-            float[] uv0Array = null; 
-            if(meshUV0Accessor != null)
-            {
-                uv0Array = new float[vertexCount * 2];
-            }
-
-            float[] uv1Array = null;
-            if(meshUV1Accessor != null)
-            {
-                uv1Array = new float[vertexCount * 2];
-            }
-
-            for(int i = 0; i < vertexCount; i++)
-            {
-                verticesArray[i * 3 + 0] = positions[i].X;
-                verticesArray[i * 3 + 1] = positions[i].Y;
-                verticesArray[i * 3 + 2] = positions[i].Z;
-            } 
-
-            for(int i = 0; i < indices.Count; i++)
-            {
-                indicesArray[i] = (ushort)indices[i];
-            }
-
-            if(meshUV0Accessor != null)
-            {
-                IList<Vector2> uv0Data = meshUV0Accessor.AsVector2Array();
-                for(int i = 0; i < vertexCount; i++)
-                {
-                    uv0Array[i * 2 + 0] = uv0Data[i].X;
-                    uv0Array[i * 2 + 1] = uv0Data[i].Y;
-                }
-            }
-
-            if(meshUV1Accessor != null)
-            {
-                IList<Vector2> uv1Data = meshUV1Accessor.AsVector2Array();
-                for(int i = 0; i < vertexCount; i++)
-                {
-                    uv1Array[i * 2 + 0] = uv1Data[i].X;
-                    uv1Array[i * 2 + 1] = uv1Data[i].Y;
-                }
-            }
-
             int freeMatSlot = MaterialParsing.ParseAndSetupMaterial(primitive, renderBuffer); // PARSES the material for this primitive
 
             PrimitiveRecord primRecord = new PrimitiveRecord {
@@ -170,7 +118,7 @@ public static class Se3DAssetParser
             currentAlloc = Se3DAlloc.TransientModelAlloc;
         }
         
-        int numAssets = root.LogicalNodes.Count(n => n.Mesh != null);
+        int numAssets = root.LogicalNodes.Where(n => n.Mesh != null).Select(n => n.Mesh).Distinct().Count();
 
         if(numAssets > currentAlloc)
         {

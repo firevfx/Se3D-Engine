@@ -35,6 +35,8 @@ public static class MaterialParsing
 
             var channelTex = channel.Value.Texture;
 
+            if (channelTex == null && channelName != "BaseColor") continue; /// FOR NOW IT ONLY DOES ALBEDO
+
             byte[] imageOrColorBytes = Array.Empty<byte>();
             bool isImage = default;
 
@@ -124,7 +126,7 @@ public static class MaterialParsing
                 gl.TextureParameter(newTexID, TextureParameterName.TextureWrapT, (int)Silk.NET.OpenGL.TextureWrapMode.Repeat);
 
                 /// Min is for textures reducing in size, Mag is for increasing in size.
-                gl.TextureParameter(newTexID, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.LinearMipmapLinear);
+                gl.TextureParameter(newTexID, TextureParameterName.TextureMagFilter, (int)TextureMinFilter.LinearMipmapLinear);
                 gl.TextureParameter(newTexID, TextureParameterName.TextureMagFilter, (int) TextureMinFilter.Linear);
 
                 /// Generates a mipmap for this texture, basically allowing it to dynamically scale in resolution depending on distance

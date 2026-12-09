@@ -11,6 +11,7 @@ using System.Runtime.CompilerServices;
 
 using Se3D.PhysicsHandles;
 using System.Linq.Expressions;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 public static class Se3DPhysicsShapes
 {
@@ -100,19 +101,29 @@ public static class Se3DPhysicsShapes
         return bodyHandle;
     }
 
-    public static StaticHandle CreateStaticConvexHull(Se3DPhysicsWorld world, Simulation sim, Span<Vector3> points, Vector3 pos, Quaternion rot)
+    public static (StaticHandle, Vector3) CreateStaticConvexHull(Se3DPhysicsWorld world, Simulation sim, Span<Vector3> points, Vector3 pos, Quaternion rot, Vector3 scale)
     {
-        var convex = world.CreateConvex(points);
+        /// vertices are configured to the base size, so it doesnt use the basesize from bounds, I just multiply scale to it directly
+        for(int p = 0; p < points.Length; p++)
+            points[p] *= scale;
+        (var convex, Vector3 center) = world.CreateConvex(points);
         TypedIndex convexShapeIndex = sim.Shapes.Add(convex);
-        return CreateStaticDescription(sim, convexShapeIndex, pos, rot);
+        Vector3 finalPos = CalculateBEPUPosition(pos, rot, center);
+        StaticHandle handle = CreateStaticDescription(sim, convexShapeIndex, finalPos, rot);
+        return (handle, center);
     }
 
-    public static BodyHandle CreateDynamicConvexHull(Se3DPhysicsWorld world, Simulation sim, Span<Vector3> points, Vector3 pos, Quaternion rot, float mass = 1.0f)
+    public static (BodyHandle, Vector3) CreateDynamicConvexHull(Se3DPhysicsWorld world, Simulation sim, Span<Vector3> points, Vector3 pos, Quaternion rot, Vector3 scale, float mass = 1.0f)
     {
-        var convex = world.CreateConvex(points);
+        /// vertices are configured to the base size, so it doesnt use the basesize from bounds, I just multiply scale to it directly
+        for(int p = 0; p < points.Length; p++)
+            points[p] *= scale;
+        (var convex, Vector3 center) = world.CreateConvex(points);
         var convexInertia = convex.ComputeInertia(mass);
+        Vector3 finalPos = CalculateBEPUPosition(pos, rot, center);
         TypedIndex convexShapeIndex = sim.Shapes.Add(convex);
-        return CreateDynamicBodyDescription(sim, convexShapeIndex, pos, rot, convexInertia);
+        BodyHandle handle = CreateDynamicBodyDescription(sim, convexShapeIndex, finalPos, rot, convexInertia);
+        return (handle, center);
     }
     
 
@@ -196,24 +207,16 @@ public static class Se3DPhysicsShapes
         return baseSize * absObjScale;
     }
 
-    public static Vector3 CalculateBEPUOffset(int assetIdx, Vector3 objScale)
-    {
-        Bounds bounds = ModelDataManager.GetBounds(assetIdx);
-        Vector3 baseCenter = bounds.BaseCenter;
-        return baseCenter * objScale;
-    }
+    public static Vector3 CalculateBEPUOffset(int assetIdx, Vector3 objScale) => ModelDataManager.GetBounds(assetIdx).BaseCenter * objScale;
 
-    public static Vector3 CalculateBEPUPosition(int assetIdx, Vector3 objPosition, Vector3 scale, Quaternion rot)
-    {
-        Bounds bounds = ModelDataManager.GetBounds(assetIdx);
-        Vector3 baseCenter = bounds.BaseCenter;
-
-        /// world-space position
-        return (objPosition + Vector3.Transform(baseCenter * scale, rot));
-    }
-
-
-    public static void SetupSimplePhysicsShapes(Se3DPhysicsWorld world)
+    public static Vector3 CalculateBEPUPosition(int assetIdx, Vector3 objPosition, Vector3 scale, Quaternion rot) => 
+        //// calls the version below
+        CalculateBEPUPosition(objPosition, rot, ModelDataManager.GetBounds(assetIdx).BaseCenter * scale);
+    
+    public static Vector3 CalculateBEPUPosition(Vector3 objPosition, Quaternion rot, Vector3 scaledCenter) => 
+        objPosition + Vector3.Transform(scaledCenter, rot);
+       
+    public static void SetupPhysicsShapes(Se3DPhysicsWorld world, MasterBuffers buffers)
     {
         
         Se3DPoolComponent<LevelEntity<ModelEntity>> LvlModelEnts = new Se3DPoolComponent<LevelEntity<ModelEntity>>(ModelEntityManager.LevelModels);
@@ -234,9 +237,18 @@ public static class Se3DPhysicsShapes
             BodyType bodyType = AssetManager.assetProps[assetIdx].type;
             ShapeType shapeType = AssetManager.assetProps[assetIdx].shape;
             Kind kind = Kind.Level;
+            ref var mesh = ref AssetManager.GetMeshRecord(assetIdx);
 
             /// assigns shape indices
-            int shapeIndex = ApplySimpleShape(world, bodyType, shapeType, finalPos, rot, finalScale, offset, i, kind);
+            int shapeIndex;
+            shapeIndex = shapeType switch
+            {
+                /// pass in the raw pos and rot from this, NOT the calculated ones
+                ShapeType.Convex => SetupComplexShape(world, buffers, in mesh, bodyType, shapeType, pos, rot, scale, i, kind),
+                ShapeType.Mesh => SetupComplexShape(world, buffers, in mesh, bodyType, shapeType, pos, rot, scale, i, kind),
+
+                _ => ApplySimpleShape(world, bodyType, shapeType, finalPos, rot, finalScale, offset, i, kind)
+            };
             lvlModelEnt.ShapeIndex = shapeIndex;
            
 
@@ -260,82 +272,52 @@ public static class Se3DPhysicsShapes
                 BodyType bodyType = AssetManager.assetProps[assetIdx].type;
                 ShapeType shapeType = AssetManager.assetProps[assetIdx].shape;
                 Kind kind = Kind.Level;
+                ref var mesh = ref AssetManager.GetMeshRecord(assetIdx);
+                int shapeIndex;
+                shapeIndex = shapeType switch
+                {
+                    /// pass in the raw pos and rot from this, NOT the calculated ones
+                    ShapeType.Convex => SetupComplexShape(world, buffers, in mesh, bodyType, shapeType, pos, rot, scale, i, kind),
+                    ShapeType.Mesh => SetupComplexShape(world, buffers, in mesh, bodyType, shapeType, pos, rot, scale, i, kind),
+
+                    _ => ApplySimpleShape(world, bodyType, shapeType, finalPos, rot, finalScale, offset, i, kind)
+                };
 
                 /// assigns shape indices
-                int shapeIndex = ApplySimpleShape(world, bodyType, shapeType, finalPos, rot, finalScale, offset, i, kind);
                 //instlvlModelEnt.ShapeIndex = shapeIndex; /// Will figute this part out later as to how to store the shape indicies
             }
         
         }
     }
-
-    public static void SetupComplexPhysicsShapes(Se3DPhysicsWorld world, MasterBuffers masterBuffers)
+    
+    private static int SetupComplexShape(
+        Se3DPhysicsWorld world,
+        MasterBuffers buffers,
+        in MeshRecord mesh,
+        BodyType bodyType,
+        ShapeType shapeType, 
+        Vector3 pos, 
+        Quaternion rot,
+        Vector3 scale,
+        int i, 
+        Kind kind
+    )
     {
-        
-        Se3DPoolComponent<LevelEntity<ModelEntity>> LvlModelEnts = new Se3DPoolComponent<LevelEntity<ModelEntity>>(ModelEntityManager.LevelModels);
-        Se3DPoolComponent<LevelEntity<InstancedModelEntity>> InstLvlModelEnts = new Se3DPoolComponent<LevelEntity<InstancedModelEntity>>(InstancedEntityManager.LevelInstModels);
-        for(int i = 0; i < LvlModelEnts.Length; i++)
-        {
-            ref var lvlModelEnt = ref ModelEntityManager.GetLevelModelEntity(i);
-            Matrix4x4 m = lvlModelEnt.transformMatrix;
-            Matrix4x4.Decompose(m, out Vector3 scale, out Quaternion rot, out Vector3 pos);
-            int assetIdx = lvlModelEnt.AssetIndex;
 
-            /// Mapping the mesh's origin into the physics shape's center origin
-            Vector3 finalPos = CalculateBEPUPosition(assetIdx, pos, scale, rot);
-
-            /// distance between the center origin of the shape and the object's origin;
-            Vector3 offset = CalculateBEPUOffset(assetIdx, scale);
-            BodyType bodyType = AssetManager.assetProps[assetIdx].type;
-            ShapeType shapeType = AssetManager.assetProps[assetIdx].shape;
-            Kind kind = Kind.Level;
-
-            var meshRecord = AssetManager.GetMeshRecord(assetIdx);
-            Span<Vector3> points = masterBuffers.GetVerticesFromMesh(meshRecord);
-
-            /// assigns shape indices
-            int shapeIndex = ApplyCustomShape(world, bodyType, shapeType, finalPos, rot, offset, i, kind, points);
-            lvlModelEnt.ShapeIndex = shapeIndex;
-           
-
-        }
-
-        for(int i = 0; i < InstLvlModelEnts.Length; i++)
-        {
-            ref var instlvlModelEnt = ref InstancedEntityManager.GetInstLevelModelEntity(i);
-            for(int m = instlvlModelEnt.MatrixStartIndex; m < instlvlModelEnt.MatrixEndIndex; m++)
-            {
-                Matrix4x4 matrix = InstancedEntityManager.GetLevelMatrix(m);
-                Matrix4x4.Decompose(matrix, out Vector3 scale, out Quaternion rot, out Vector3 pos);
-                int assetIdx = instlvlModelEnt.AssetIndex;
-
-                /// Mapping the mesh's origin into the physics shape's center origin
-                Vector3 finalPos = CalculateBEPUPosition(assetIdx, pos, scale, rot);
-
-                /// distance between the center origin of the shape and the object's origin;
-                Vector3 offset = CalculateBEPUOffset(assetIdx, scale);
-                BodyType bodyType = AssetManager.assetProps[assetIdx].type;
-                ShapeType shapeType = AssetManager.assetProps[assetIdx].shape;
-                Kind kind = Kind.Level;
-
-                var meshRecord = AssetManager.GetMeshRecord(assetIdx);
-                Span<Vector3> points = masterBuffers.GetVerticesFromMesh(meshRecord);
-
-                /// assigns shape indices
-                int shapeIndex = ApplyCustomShape(world, bodyType, shapeType, finalPos, rot, offset, i, kind, points);
-                //instlvlModelEnt.ShapeIndex = shapeIndex; /// Will figute this part out later as to how to store the shape indicies
-            }
-        
-        }
+        Span<Vector3> points = buffers.GetVerticesFromMesh(mesh);
+        int index = ApplyComplexShape(world, bodyType, shapeType, pos, rot, scale, i, kind, points);
+        return index;
     }
 
-    public static int ApplyCustomShape(
+
+
+    public static int ApplyComplexShape(
         Se3DPhysicsWorld world,
         BodyType bodyType,
         ShapeType shapeType, 
         Vector3 pos, 
         Quaternion rot, 
-        Vector3 offset,
+        Vector3 scale,
         int i, 
         Kind kind,
         Span<Vector3> points
@@ -348,24 +330,25 @@ public static class Se3DPhysicsShapes
 
         switch (bodyType, shapeType)
         {
-            case (BodyType.Static, ShapeType.Convex): 
+            case (BodyType.Static, ShapeType.Convex):
+                (StaticHandle stcConvexHandle, Vector3 _) = CreateStaticConvexHull(world, world.sim, points, pos, rot, scale);
                 shapeIndex = set.StoreStaticHandle(
                     i,
-                    CreateStaticConvexHull(world, world.sim, points, pos, rot),
+                    stcConvexHandle,
                     kind
                 );
                 break;
             
             case (BodyType.Dynamic, ShapeType.Convex): 
+                (BodyHandle dynConvexHandle, Vector3 center) = CreateDynamicConvexHull(world, world.sim, points, pos, rot, scale);
                 shapeIndex = set.StoreDynamicHandle(
                     i,
-                    CreateDynamicConvexHull(world, world.sim, points, pos, rot),
+                    dynConvexHandle,
                     kind,
-                    offset
+                    center /// the hull center IS the offset, apparently.
                 );
                 break;
         }
-
         return shapeIndex;
 
     }
@@ -448,14 +431,6 @@ public static class Se3DPhysicsShapes
                 break;
             
             case (BodyType.Static, ShapeType.Cylinder):
-                shapeIndex = set.StoreStaticHandle(
-                    i,
-                    CreateStaticCylinder(world.sim, pos, rot, scale),
-                    kind
-                );
-                break;
-            
-            case (BodyType.Static, ShapeType.Convex):
                 shapeIndex = set.StoreStaticHandle(
                     i,
                     CreateStaticCylinder(world.sim, pos, rot, scale),

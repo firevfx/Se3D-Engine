@@ -44,10 +44,10 @@ public class MasterBuffers
     public Span<Vector3> GetVerticesFromMesh(MeshRecord mesh)
     {
         var primRecordStart = AssetManager.GetPrimitiveRecord(mesh.PrimitiveStart);
-        var primRecordEnd = AssetManager.GetPrimitiveRecord(mesh.PrimitiveStart + mesh.PrimitiveCount);
+        var primRecordEnd = AssetManager.GetPrimitiveRecord(mesh.PrimitiveStart + mesh.PrimitiveCount - 1);
         var vertexStart = primRecordStart.VertexStart;
-        var vertexEnd = primRecordEnd.VertexStart + primRecordEnd.VertexCount;
-        Span<Vector3> verticesSpan = MasterPositionsBuffer.AsSpan(vertexStart, vertexEnd);
+        var vertexCount = primRecordEnd.VertexStart + primRecordEnd.VertexCount - vertexStart;
+        Span<Vector3> verticesSpan = MasterPositionsBuffer.AsSpan(vertexStart, vertexCount);
         return verticesSpan;
     }
 }

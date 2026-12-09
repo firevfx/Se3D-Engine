@@ -16,11 +16,14 @@ public class ShapeManager
     private DynamicPhysicsHandle[] _dynHandles;
     private StaticPhysicsHandle[] _stcHandles;
 
-    public int FreeDynSlotTracker = 0;
-    public int FreeStcSlotTracker = 0;
+    //public int FreeDynSlotTracker = 0;
+    //public int FreeStcSlotTracker = 0;
 
-    public ReadOnlySpan<DynamicPhysicsHandle> DynamicHandles => _dynHandles.AsSpan(0, FreeDynSlotTracker);
-    public ReadOnlySpan<StaticPhysicsHandle> StaticHandles => _stcHandles.AsSpan(0, FreeDynSlotTracker);
+    public int HighStcSlotTracker = 0;
+    public int HighDynSlotTracker = 0;
+
+    public ReadOnlySpan<DynamicPhysicsHandle> DynamicHandles => _dynHandles.AsSpan(0, HighStcSlotTracker);
+    public ReadOnlySpan<StaticPhysicsHandle> StaticHandles => _stcHandles.AsSpan(0, HighDynSlotTracker);
 
     public int LevelAlloc;
     public int TransientAlloc;
@@ -37,14 +40,16 @@ public class ShapeManager
     public int StoreDynamicHandle(int i, BodyHandle handle, Kind kind, Vector3 offset)
     {
         _dynHandles[handle.Value] = new DynamicPhysicsHandle(i, handle, kind, offset);
-        FreeDynSlotTracker++;
+        if(handle.Value + 1 > HighDynSlotTracker) HighDynSlotTracker = handle.Value + 1;
+        //FreeDynSlotTracker++;
         return handle.Value;
     }
 
     public int StoreStaticHandle(int i, StaticHandle handle, Kind kind)
     {
         _stcHandles[handle.Value] = new StaticPhysicsHandle(i, handle, kind);
-        FreeStcSlotTracker++;
+        if(handle.Value + 1 > HighStcSlotTracker) HighStcSlotTracker = handle.Value + 1;
+        //FreeStcSlotTracker++;
         return handle.Value;
     }
 

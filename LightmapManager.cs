@@ -58,7 +58,6 @@ public class LightmapImageContext
         lightmapTexID = lightmapID;
 
         gl.ActiveTexture(TextureUnit.Texture0);
-        Console.WriteLine($"Lightmap: id={lightmapID}, {width}x{height}, unit={lightmapUnit}");
     }
 
 }

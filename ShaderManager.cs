@@ -23,7 +23,7 @@ public class ShaderManager
     {
         gl = _gl;
         RenderShader = new SilkShader(gl, renderVS, renderFS);
-
+        
         /// Lightmap will share the render vertex shader so that i dont need to duplicate the render matrices logic
         LightmapShader = new SilkShader(gl, renderVS, staticLightmapFS);
 

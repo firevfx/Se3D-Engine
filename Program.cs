@@ -130,6 +130,10 @@ class se3dEngine
          TPCam.camera.UpdateMatrices(shaderUniforms, shaderManager.RenderShader, currScreenWidth, currScreenHeight);
          TPCam.camera.UpdateMatrices(shaderUniforms, shaderManager.LightmapShader, currScreenWidth, currScreenHeight);
          TPCam.camera.UpdateMatrices(shaderUniforms, shaderManager.RenderInstShader, currScreenWidth, currScreenHeight);
+         TPCam.camera.UpdateMatrices(shaderUniforms, shaderManager.LightmapInstShader, currScreenWidth, currScreenHeight);
+
+         /// Just... change this later. Forget about it. If it works it works.
+         TPCam.camera.UpdateRenderShaderViewPos(shaderUniforms, shaderManager.RenderShader);
          Renderer.Render(); /// DOES ALL RENDERING
       }
 

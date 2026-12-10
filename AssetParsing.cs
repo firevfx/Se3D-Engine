@@ -51,8 +51,6 @@ public static class Se3DAssetParser
             IList<Vector2> uv1 = null;
             if (meshUV1Accessor != null) uv1 = meshUV1Accessor.AsVector2Array();
 
-            Console.WriteLine($"{glbMesh.Name}: uv1[0]={uv1?[0]} uv1[1]={uv1?[1]} uv1[2]={uv1?[2]}");
-
             IList<Vector3> normals = meshNormalAccessor.AsVector3Array();
 
             int vertexCount = positions.Count;
@@ -174,9 +172,6 @@ public static class Se3DAssetParser
 
             AssetManager.AddMeshRecord(meshRecord);
 
-            Console.WriteLine($"AssetName: {assetName}, ChosenMats: {string.Join(", ", chosenMats)}");
-
-            
             // MODEL ENTITY MANAGER: SETS UP THE LEVEL ASSET.
             if(isLevel)
             {
@@ -231,7 +226,6 @@ public static class Se3DAssetParser
             if(isLevel)
             {
                 SetupInstLevelAsset(fixedAssetIndex, instanceMatrices.ToArray(), fixedInstStructIndex);
-                Console.WriteLine($"INSTANCED ASSET SETUP: {assetName}");
             }
 
             /// ASSET MANAGER: Adds it whether it is level or transient.
@@ -272,8 +266,6 @@ public static class Se3DAssetParser
         string shapeType = ParseCustomProperty(jsonString, node, "collision");
         string bodyType = ParseCustomProperty(jsonString, node, "type");
 
-        
-
         // converts the property strings into an enum, ignoring capitalization via the 'true' parameter
         if (!Enum.TryParse<EntityMobility>(mobility, true, out EntityMobility parsedMob)) 
         {
@@ -281,8 +273,6 @@ public static class Se3DAssetParser
         }
         Enum.TryParse<ShapeType>(shapeType, true, out ShapeType parsedShapeType);
         Enum.TryParse<BodyType>(bodyType, true, out BodyType parsedType);
-
-        Console.WriteLine(parsedShapeType);
 
         return new AssetProperties { mobility = parsedMob, shape = parsedShapeType, type = parsedType };
 

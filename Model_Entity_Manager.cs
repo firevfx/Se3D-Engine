@@ -75,7 +75,6 @@ public static class ModelEntityManager
         int gen = _transientModels[structIndex].GenerationCounter;
         var modelData = new ModelEntity(matrix, assetIndex);
         _transientModels[structIndex] = new TransientEntity<ModelEntity>(modelData, structIndex);
-        Console.WriteLine($"StructIndex: {structIndex}, AssetIndex: {assetIndex}");
         _transientModels[structIndex].GenerationCounter = gen;
         
     }

@@ -57,7 +57,7 @@ public static class Conversions
         return m;
     }
 
-    public static Vector3 GetMatrixScale(Matrix4x4 m)
+    public static Vector3 GetMatrixScale(in Matrix4x4 m)
     {
         Vector3 scale = new Vector3(
             new Vector3(m.M11, m.M12, m.M13).Length(),

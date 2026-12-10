@@ -79,4 +79,10 @@ public class Camera
         uniforms.SetUniform(shader.shaderProgramHandle, "view", viewMatrix);
         uniforms.SetUniform(shader.shaderProgramHandle, "projection", projectionMatrix);
     }
+
+    public void UpdateRenderShaderViewPos(ShaderUniforms uniforms, SilkShader shader)
+    {
+        shader.Use();
+        uniforms.SetUniform(shader.shaderProgramHandle, "viewPos", Position);
+    }
 }

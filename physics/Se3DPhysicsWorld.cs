@@ -105,14 +105,13 @@ public class Se3DPhysicsWorld
             ref var tempModelEntity = ref (DynHandle.Kind == Kind.Transient
                 ? ref ModelEntityManager.GetTransientModelEntity(owner)
                 : ref ModelEntityManager.GetLevelModelEntity(owner));
-
+                
             /// Mapping the body shape's center into the object's origin via the offset
             /// Inverse of the creation step.
             Vector3 finalPos = bodyPos - Vector3.Transform(offset, orientation);
 
-            Vector3 scale = Conversions.GetMatrixScale(tempModelEntity.transformMatrix);
-            Matrix4x4 m = Conversions.ConvertToMatrix(finalPos, orientation, scale);
-            tempModelEntity.transformMatrix = m;
+            Vector3 scale = Conversions.GetMatrixScale(in tempModelEntity.transformMatrix);
+            tempModelEntity.transformMatrix = Conversions.ConvertToMatrix(finalPos, orientation, scale);
         }
     }
 

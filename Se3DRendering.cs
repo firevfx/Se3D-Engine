@@ -104,11 +104,16 @@ public class Se3DRenderer
 
     public void Se3DDrawModel(in MeshRecord mesh, in Matrix4x4 transformMatrix)
     {
+        Vector3 lightPos = new Vector3(4.1f, 8.5f, -5.0f);
         var gl = renderBuffer.gl;
         Se3DPoolComponent<PrimitiveRecord> primRecords = new Se3DPoolComponent<PrimitiveRecord>(AssetManager.PrimitiveRecords);
         gl.BindVertexArray(renderBuffer.vao);
         SilkShader shader = shaderManager.RenderShader;
         shader.Use();
+
+        // sets lightPos for blinn phong here for now
+        uniforms.SetUniform(shader.shaderProgramHandle, "lightPos", lightPos);
+
         for(int i = mesh.PrimitiveStart; i < mesh.PrimitiveStart + mesh.PrimitiveCount; i++)
         {
             uniforms.SetUniform(shader.shaderProgramHandle, "model", in transformMatrix);

@@ -9,7 +9,8 @@ layout (location = 3) in vec2 aUV1;
 out vec2 vUV0;
 out vec2 vUV1;
 
-out vec4 vertexColor;
+out vec3 normal;
+out vec3 FragPos;
 
 uniform mat4 projection;
 uniform mat4 view;
@@ -22,5 +23,9 @@ void main()
     vUV0 = aUV0;
     vUV1 = aUV1;
     gl_Position = projection * view * model * vec4(aPos, 1.0);
-    vertexColor = vec4(0.5, 0.0, 0.0, 1.0);
+    FragPos = vec3(model * vec4(aPos, 1.0));
+    
+    // note: Inverse is taxing for shaders so if possible, calculate normal matrix on the CPU and then pass it in as a uniform.
+    normal = mat3(transpose(inverse(model))) * aNormal; // normal matrix
+
 }

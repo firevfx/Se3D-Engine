@@ -104,7 +104,7 @@ public class Se3DRenderer
 
     public void Se3DDrawModel(in MeshRecord mesh, in Matrix4x4 transformMatrix)
     {
-        Vector3 lightPos = new Vector3(4.1f, 8.5f, -5.0f);
+        Vector3 lightPos = new Vector3(-2.4f, 20.5f, 0.7f);
         var gl = renderBuffer.gl;
         Se3DPoolComponent<PrimitiveRecord> primRecords = new Se3DPoolComponent<PrimitiveRecord>(AssetManager.PrimitiveRecords);
         gl.BindVertexArray(renderBuffer.vao);

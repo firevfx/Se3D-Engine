@@ -28,7 +28,7 @@ public static class MaterialManager
     public static uint GetTextureID(int slot) => textureIDs[slot];
     public static ref MaterialEntity GetMaterialEntity(int slot) => ref materialEnts[slot];
 
-    public static void AddTextureIDToManager(ref uint tex, int index)
+    public static void AddTextureIDToManager(uint tex, int index)
     {
         textureIDs[index] = tex;
     }
@@ -43,9 +43,11 @@ public static class MaterialManager
         materialEnts[index] = matEnt;
     }
 
-    public static void InitializeDefaultMaterial()
+    public static void InitializeDefaultMaterialSlot(uint id)
     {
-        imageBytesHashed[0] = "";
-        materialEnts[0] = new MaterialEntity();
+        AddHashedImageBytes("", 0);
+        AddMaterialEntity(new MaterialEntity(), 0);
+        AddTextureIDToManager(id, 0);
+
     }
 }

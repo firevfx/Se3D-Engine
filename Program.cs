@@ -206,6 +206,7 @@ class se3dEngine
 
       void SetupMaterialsAndShaders()
       {
+         MaterialParsing.InitializeDefaultMaterial(bufferSetup.gl);
          shaderManager = new ShaderManager(bufferSetup.gl);
          shaderUniforms = new ShaderUniforms(bufferSetup.gl);
          

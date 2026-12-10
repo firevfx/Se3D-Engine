@@ -126,7 +126,7 @@ public static class MaterialParsing
                 gl.TextureParameter(newTexID, TextureParameterName.TextureWrapT, (int)Silk.NET.OpenGL.TextureWrapMode.Repeat);
 
                 /// Min is for textures reducing in size, Mag is for increasing in size.
-                gl.TextureParameter(newTexID, TextureParameterName.TextureMagFilter, (int)TextureMinFilter.LinearMipmapLinear);
+                gl.TextureParameter(newTexID, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.LinearMipmapLinear);
                 gl.TextureParameter(newTexID, TextureParameterName.TextureMagFilter, (int) TextureMinFilter.Linear);
 
                 /// Generates a mipmap for this texture, basically allowing it to dynamically scale in resolution depending on distance
@@ -134,12 +134,13 @@ public static class MaterialParsing
 
                 gl.BindTexture(TextureTarget.Texture2D, newTexID);
 
-                MaterialManager.AddTextureIDToManager(ref newTexID, freeTexSlot); 
+                MaterialManager.AddTextureIDToManager(newTexID, freeTexSlot); 
                 MaterialManager.AddHashedImageBytes(key, freeTexSlot);
 
                 finalTexSlot = freeTexSlot;
 
             }
+            
             int unitSlot = TextureChannels[channelName];
             slots[unitSlot] = finalTexSlot;
         }
@@ -176,6 +177,43 @@ public static class MaterialParsing
         linear = Math.Clamp(linear, 0f, 1f);
         float s = linear <= 0.0031308f ? 12.92f * linear : 1.055f * MathF.Pow(linear, 1f / 2.4f) - 0.055f;
         return (byte)(s * 255f + 0.5f);
+    }
+
+    public static void InitializeDefaultMaterial(GL gl)
+    {
+        byte[] whiteTextureBytes = {255, 255, 255, 255};
+        uint id = gl.GenTexture();
+        uint width = 1;
+        uint height = 1;
+        
+        gl.ActiveTexture(TextureUnit.Texture0);
+
+        gl.BindTexture(TextureTarget.Texture2D, id);
+        gl.TexImage2D(
+        TextureTarget.Texture2D, 
+            0,
+            InternalFormat.Srgb8Alpha8,
+            width,
+            height,
+            0, // leftover
+            PixelFormat.Rgba,
+            PixelType.UnsignedByte,
+            whiteTextureBytes.AsSpan()
+        );
+
+        /// repeats the image if off range. Standard behavior. S and T represent X and Y
+        gl.TextureParameter(id, TextureParameterName.TextureWrapS, (int)Silk.NET.OpenGL.TextureWrapMode.Repeat);
+        gl.TextureParameter(id, TextureParameterName.TextureWrapT, (int)Silk.NET.OpenGL.TextureWrapMode.Repeat);
+
+        /// Min is for textures reducing in size, Mag is for increasing in size.
+        gl.TextureParameter(id, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.LinearMipmapLinear);
+        gl.TextureParameter(id, TextureParameterName.TextureMagFilter, (int) TextureMinFilter.Linear);
+
+        /// Generates a mipmap for this texture, basically allowing it to dynamically scale in resolution depending on distance
+
+        gl.BindTexture(TextureTarget.Texture2D, id);
+
+        MaterialManager.InitializeDefaultMaterialSlot(id);
     }
 
 }

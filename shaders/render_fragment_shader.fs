@@ -9,11 +9,9 @@ uniform sampler2D baseTexture;
 uniform vec3 lightPos;
 uniform vec3 viewPos;
 
-void main()
+vec3 blinnPhong()
 {
-
-    //blinn phong. Has ambient, diffuse, and specular
-    vec4 lightColor = vec4(0.95, 0.95, 0.95, 1.0); // nearly white, slightly off
+    vec4 lightColor = vec4(1.0, 1.0, 1.0, 1.0); // white
     float ambientStrength = 0.075;
     vec3 ambient = ambientStrength * lightColor.rgb;
     vec3 norm = normalize(normal);
@@ -28,10 +26,17 @@ void main()
     /// negate lightDir because "reflect" expects from light source to fragment, but we have it the other way around based on lightDir
     vec3 reflectDir = reflect(-lightDir, norm); 
 
-    float spec = pow(max(dot(viewDir, reflectDir), 0.0), 32);
+    float spec = pow(max(dot(viewDir, reflectDir), 0.0), 128);
     vec3 specular = specularStrength * spec * lightColor.rgb;
 
     vec3 result = (ambient + diffuse + specular) * objectColor;
+    return result;
+}
+
+void main()
+{
+    //blinn phong. Has ambient, diffuse, and specular
+    vec3 result = blinnPhong();
     FragColor = vec4(result, 1.0);
     //FragColor = texture(baseTexture, vUV0);
 }

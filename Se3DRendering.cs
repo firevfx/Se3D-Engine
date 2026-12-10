@@ -36,7 +36,15 @@ public class Se3DRenderer
             int index = lvlStcActiveInd[i];
             ref readonly var stcLvlStruct = ref ModelEntityManager.GetLevelModelEntity(index);
             ref readonly MeshRecord assetHandle = ref MeshRecords[stcLvlStruct.AssetIndex];
-            Se3DDrawModelWithLightmap(in assetHandle, in stcLvlStruct.transformMatrix);
+            if(assetHandle.HasLightmapUV)
+            {
+                Se3DDrawModelWithLightmap(in assetHandle, in stcLvlStruct.transformMatrix);
+            }
+            else
+            {
+                Se3DDrawModel(in assetHandle, in stcLvlStruct.transformMatrix);
+            }
+            
         }
 
         int traStcCutoff = Math.Min(ModelEntityManager.TraStcModelPool.Pool.ActiveCountCutoff, traStcActiveInd.Length);
@@ -108,7 +116,8 @@ public class Se3DRenderer
         var gl = renderBuffer.gl;
         Se3DPoolComponent<PrimitiveRecord> primRecords = new Se3DPoolComponent<PrimitiveRecord>(AssetManager.PrimitiveRecords);
         gl.BindVertexArray(renderBuffer.vao);
-        SilkShader shader = shaderManager.RenderShader;
+
+        var shader = shaderManager.RenderShader;
         shader.Use();
 
         // sets lightPos for blinn phong here for now
@@ -133,15 +142,17 @@ public class Se3DRenderer
         var gl = renderBuffer.gl;
         Se3DPoolComponent<PrimitiveRecord> primRecords = new Se3DPoolComponent<PrimitiveRecord>(AssetManager.PrimitiveRecords);
         gl.BindVertexArray(renderBuffer.vao);
-        SilkShader lightmapShader = shaderManager.LightmapShader;
-        lightmapShader.Use();
+
+        var shader = shaderManager.LightmapShader;
+        shader.Use();
+
         for(int i = mesh.PrimitiveStart; i < mesh.PrimitiveStart + mesh.PrimitiveCount; i++)
         {
-            uniforms.SetUniform(lightmapShader.shaderProgramHandle, "model", in transformMatrix);
+            uniforms.SetUniform(shader.shaderProgramHandle, "model", in transformMatrix);
             var record = primRecords[i];
             SetTexturesActive(in record);
-            uniforms.SetUniform(lightmapShader.shaderProgramHandle, "baseTexture", 0);
-            uniforms.SetUniform(lightmapShader.shaderProgramHandle, "lightmapTexture", 4); /// hardcode 4 for now, change this later
+            uniforms.SetUniform(shader.shaderProgramHandle, "baseTexture", 0);
+            uniforms.SetUniform(shader.shaderProgramHandle, "lightmapTexture", 4); /// hardcode 4 for now, change this later
             Se3DDrawVertexElements(gl, in record);
         }
     }

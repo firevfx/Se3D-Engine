@@ -18,8 +18,13 @@ public static class Se3DAssetParser
         Vector3 totalMin = new Vector3(float.MaxValue);
         Vector3 totalMax = new Vector3(float.MinValue);
 
+        /// Checks if every primitive has the lightmap UVs;
+        /// Important for rendering
+        bool allHaveUV1 = false;
+
         for(int p = 0; p < primCount; p++)
         {
+            
             int firstIndex = renderBuffer.MasterBuffers.IndexBufferTracker;
             int firstVertex = renderBuffer.MasterBuffers.VertexBufferTracker;
 
@@ -31,7 +36,8 @@ public static class Se3DAssetParser
             var meshUV1Accessor = primitive.GetVertexAccessor("TEXCOORD_1"); // Texture slot 2, lightmaps
             var meshNormalAccessor = primitive.GetVertexAccessor("NORMAL");
 
-        
+            allHaveUV1 = meshUV1Accessor != null;
+
             if(meshPosAccessor == null || meshIndexAccessor == null) 
                 throw new Exception("Missing crucial index and position buffer data");
 
@@ -79,7 +85,7 @@ public static class Se3DAssetParser
                 IndexCount = (uint)indices.Count,
                 VertexStart = firstVertex,
                 VertexCount = vertexCount, /// hopefully this is the accurate vertex count
-                MaterialIndex = freeMatSlot  
+                MaterialIndex = freeMatSlot,
             };
 
             AssetManager.AddPrimitiveRecord(primRecord);
@@ -91,7 +97,8 @@ public static class Se3DAssetParser
 
         MeshRecord meshRecord = new MeshRecord {
             PrimitiveStart = previousPrimTracker,
-            PrimitiveCount = primCount
+            PrimitiveCount = primCount,
+            HasLightmapUV = allHaveUV1
         };
 
         return (meshRecord, materialsIndRaw.ToArray(), totalMin, totalMax);

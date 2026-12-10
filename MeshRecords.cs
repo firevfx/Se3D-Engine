@@ -5,11 +5,11 @@ public struct PrimitiveRecord
     public int VertexStart;
     public int VertexCount;
     public int MaterialIndex;
-
 }
 
 public struct MeshRecord
 {
     public int PrimitiveStart;
     public int PrimitiveCount;
+    public bool HasLightmapUV;
 }

@@ -1,17 +1,8 @@
 using BepuPhysics;
 using BepuPhysics.Collidables;
-using BepuPhysics.CollisionDetection;
-using BepuPhysics.Constraints;
-using BepuUtilities.Collections;
-using BepuUtilities;
-using BepuUtilities.Memory;
-using System;
 using System.Numerics;
-using System.Runtime.CompilerServices;
 
 using Se3D.PhysicsHandles;
-using System.Linq.Expressions;
-using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 public static class Se3DPhysicsShapes
 {
@@ -215,82 +206,34 @@ public static class Se3DPhysicsShapes
     
     public static Vector3 CalculateBEPUPosition(Vector3 objPosition, Quaternion rot, Vector3 scaledCenter) => 
         objPosition + Vector3.Transform(scaledCenter, rot);
-       
-    public static void SetupPhysicsShapes(Se3DPhysicsWorld world, MasterBuffers buffers)
-    {
-        
-        Se3DPoolComponent<LevelEntity<ModelEntity>> LvlModelEnts = new Se3DPoolComponent<LevelEntity<ModelEntity>>(ModelEntityManager.LevelModels);
-        Se3DPoolComponent<LevelEntity<InstancedModelEntity>> InstLvlModelEnts = new Se3DPoolComponent<LevelEntity<InstancedModelEntity>>(InstancedEntityManager.LevelInstModels);
-        for(int i = 0; i < LvlModelEnts.Length; i++)
-        {
-            ref var lvlModelEnt = ref ModelEntityManager.GetLevelModelEntity(i);
-            Matrix4x4 m = lvlModelEnt.transformMatrix;
-            Matrix4x4.Decompose(m, out Vector3 scale, out Quaternion rot, out Vector3 pos);
-            int assetIdx = lvlModelEnt.AssetIndex;
-
-            /// Mapping the mesh's origin into the physics shape's center origin
-            Vector3 finalScale = CalculateBEPUScale(assetIdx, scale);
-            Vector3 finalPos = CalculateBEPUPosition(assetIdx, pos, scale, rot);
-
-            /// distance between the center origin of the shape and the object's origin;
-            Vector3 offset = CalculateBEPUOffset(assetIdx, scale);
-            BodyType bodyType = AssetManager.assetProps[assetIdx].type;
-            ShapeType shapeType = AssetManager.assetProps[assetIdx].shape;
-            Kind kind = Kind.Level;
-            ref var mesh = ref AssetManager.GetMeshRecord(assetIdx);
-
-            /// assigns shape indices
-            int shapeIndex;
-            shapeIndex = shapeType switch
-            {
-                /// pass in the raw pos and rot from this, NOT the calculated ones
-                ShapeType.Convex => SetupComplexShape(world, buffers, in mesh, bodyType, shapeType, pos, rot, scale, i, kind),
-                ShapeType.Mesh => SetupComplexShape(world, buffers, in mesh, bodyType, shapeType, pos, rot, scale, i, kind),
-
-                _ => ApplySimpleShape(world, bodyType, shapeType, finalPos, rot, finalScale, offset, i, kind)
-            };
-            lvlModelEnt.ShapeIndex = shapeIndex;
-           
-
-        }
-
-        for(int i = 0; i < InstLvlModelEnts.Length; i++)
-        {
-            ref var instlvlModelEnt = ref InstancedEntityManager.GetInstLevelModelEntity(i);
-            for(int m = instlvlModelEnt.MatrixStartIndex; m < instlvlModelEnt.MatrixEndIndex; m++)
-            {
-                Matrix4x4 matrix = InstancedEntityManager.GetLevelMatrix(m);
-                Matrix4x4.Decompose(matrix, out Vector3 scale, out Quaternion rot, out Vector3 pos);
-                int assetIdx = instlvlModelEnt.AssetIndex;
-
-                /// Mapping the mesh's origin into the physics shape's center origin
-                Vector3 finalScale = CalculateBEPUScale(assetIdx, scale);
-                Vector3 finalPos = CalculateBEPUPosition(assetIdx, pos, scale, rot);
-
-                /// distance between the center origin of the shape and the object's origin;
-                Vector3 offset = CalculateBEPUOffset(assetIdx, scale);
-                BodyType bodyType = AssetManager.assetProps[assetIdx].type;
-                ShapeType shapeType = AssetManager.assetProps[assetIdx].shape;
-                Kind kind = Kind.Level;
-                ref var mesh = ref AssetManager.GetMeshRecord(assetIdx);
-                int shapeIndex;
-                shapeIndex = shapeType switch
-                {
-                    /// pass in the raw pos and rot from this, NOT the calculated ones
-                    ShapeType.Convex => SetupComplexShape(world, buffers, in mesh, bodyType, shapeType, pos, rot, scale, i, kind),
-                    ShapeType.Mesh => SetupComplexShape(world, buffers, in mesh, bodyType, shapeType, pos, rot, scale, i, kind),
-
-                    _ => ApplySimpleShape(world, bodyType, shapeType, finalPos, rot, finalScale, offset, i, kind)
-                };
-
-                /// assigns shape indices
-                //instlvlModelEnt.ShapeIndex = shapeIndex; /// Will figute this part out later as to how to store the shape indicies
-            }
-        
-        }
-    }
     
-    private static int SetupComplexShape(
+    public static int ChooseShape(
+        Se3DPhysicsWorld world,
+        MasterBuffers buffers,
+        in MeshRecord mesh,
+        BodyType bodyType,
+        ShapeType shapeType, 
+        Vector3 pos, 
+        Quaternion rot,
+        Vector3 scale,
+        int i, 
+        int assetIdx,
+        Kind kind
+    )
+    {
+        int shapeIndex;
+        shapeIndex = shapeType switch
+        {
+            /// pass in the raw pos and rot from this, NOT the calculated ones
+            ShapeType.Convex => SetupComplexShape(world, buffers, in mesh, bodyType, shapeType, pos, rot, scale, i, kind),
+            ShapeType.Mesh => SetupComplexShape(world, buffers, in mesh, bodyType, shapeType, pos, rot, scale, i, kind),
+
+            _ => SetupSimpleShape(world, bodyType, shapeType, pos, rot, scale, i, assetIdx, kind)
+        };
+        return shapeIndex;
+    }
+
+     static int SetupComplexShape(
         Se3DPhysicsWorld world,
         MasterBuffers buffers,
         in MeshRecord mesh,
@@ -309,7 +252,29 @@ public static class Se3DPhysicsShapes
         return index;
     }
 
+    static int SetupSimpleShape(
+        Se3DPhysicsWorld world,
+        BodyType bodyType,
+        ShapeType shapeType, 
+        Vector3 pos, 
+        Quaternion rot,
+        Vector3 scale,
+        int i,
+        int assetIdx,
+        Kind kind
+    )
+    {
+        /// Mapping the mesh's origin into the physics shape's center origin
+        Vector3 finalScale = CalculateBEPUScale(assetIdx, scale);
+        Vector3 finalPos = CalculateBEPUPosition(assetIdx, pos, scale, rot);
 
+        /// distance between the center origin of the shape and the object's origin;
+        Vector3 offset = CalculateBEPUOffset(assetIdx, scale);
+        int index = ApplySimpleShape(world, bodyType, shapeType, finalPos, rot, finalScale, offset, i, kind);
+        return index;
+    }
+    
+    
 
     public static int ApplyComplexShape(
         Se3DPhysicsWorld world,
@@ -338,7 +303,7 @@ public static class Se3DPhysicsShapes
                     kind
                 );
                 break;
-            
+
             case (BodyType.Dynamic, ShapeType.Convex): 
                 (BodyHandle dynConvexHandle, Vector3 center) = CreateDynamicConvexHull(world, world.sim, points, pos, rot, scale);
                 shapeIndex = set.StoreDynamicHandle(
@@ -363,7 +328,8 @@ public static class Se3DPhysicsShapes
         Vector3 scale, 
         Vector3 offset,
         int i, 
-        Kind kind)
+        Kind kind
+    )
     {
 
         ShapeManager set = world.shapeManager;

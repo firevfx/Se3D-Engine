@@ -41,7 +41,8 @@ public struct Se3DObjectCollider
         entity.ShapeIndex = shapeIndex;
 
         RawShapeIndex = shapeIndex;
-
+        
+        /// probably not the best practice
         obj.HasCollisionShape(this);
 
     }

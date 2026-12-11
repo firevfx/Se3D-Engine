@@ -36,16 +36,17 @@ public static class InstancedEntityManager
     public static int TransientInstEntityAmount;
 
 
-    public static ReadOnlySpan<Matrix4x4> GetLevelMatrices(int start, int end)
+    public static ReadOnlySpan<Matrix4x4> GetLevelMatrices(int start, int count)
     {
-        return InstancedLevelMatrices.Slice(start, end);
+        return InstancedLevelMatrices.Slice(start, count);
     }
 
     public static ReadOnlySpan<Matrix4x4> GetLevelMatricesFromEntities(int start, int end)
     {
         int matrixStart = LevelInstModels[start].Base.MatrixStartIndex;
         int matrixEnd = LevelInstModels[end].Base.MatrixEndIndex;
-        return GetLevelMatrices(matrixStart, matrixEnd);
+        int matrixCount = matrixEnd - matrixStart + 1;
+        return GetLevelMatrices(matrixStart, matrixCount);
     }
 
     public static ref Matrix4x4 GetLevelMatrix(int slot) => ref _instancedLevelMatrices[slot];

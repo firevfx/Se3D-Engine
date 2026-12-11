@@ -37,7 +37,7 @@ class se3dEngine
       ShaderUniforms shaderUniforms = null;
 
 
-      Vector2 mouseDelta = Vector2.Zero;
+     // Vector2 mouseDelta = Vector2.Zero;
 
       // creates the third person camera
       Vector3 cameraPos = new Vector3(-13.4f, 2.1f, -8.3f);
@@ -48,6 +48,7 @@ class se3dEngine
       /// creating physics here for now
       Vector3 gravity = new Vector3(0.0f, -9.81f, 0.0f);
       PhysicsSettings physSettings = new PhysicsSettings(gravity);
+      PhysicsShapeSetup physSetup;
 
       /// Running it across 5 threads on your computer
       Se3DPhysicsWorld physicsWorld = new Se3DPhysicsWorld(threadCount: 5, physSettings);
@@ -225,7 +226,7 @@ class se3dEngine
       void SetupPhysicsShapes()
       {
          /// For now, here, it sets up the physics shapes but this will be put elsewhere or change later
-         Se3DPhysicsShapes.SetupPhysicsShapes(physicsWorld, masterBuffers); 
+         physSetup = new PhysicsShapeSetup(physicsWorld, masterBuffers);
       }
 
       void SetupGameScripts()

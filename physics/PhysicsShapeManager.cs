@@ -22,9 +22,9 @@ public class ShapeManager
     public int HighStcSlotTracker = 0;
     public int HighDynSlotTracker = 0;
 
-    public ReadOnlySpan<DynamicPhysicsHandle> DynamicHandles => _dynHandles.AsSpan(0, HighStcSlotTracker);
-    public ReadOnlySpan<StaticPhysicsHandle> StaticHandles => _stcHandles.AsSpan(0, HighDynSlotTracker);
-
+    public ReadOnlySpan<StaticPhysicsHandle> StaticHandles => _stcHandles.AsSpan(0, HighStcSlotTracker);
+    public ReadOnlySpan<DynamicPhysicsHandle> DynamicHandles => _dynHandles.AsSpan(0, HighDynSlotTracker);
+    
     public int LevelAlloc;
     public int TransientAlloc;
 

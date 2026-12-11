@@ -247,8 +247,12 @@ public class RenderBuffer : IDisposable
 
     public void Dispose()
     {
+        gl.DeleteVertexArray(vao);
+        gl.DeleteVertexArray(instanceVAO);
         gl.DeleteBuffer(vbo);
         gl.DeleteBuffer(instanceVBO);
+        gl.DeleteBuffer(positionsVBO);
+        gl.DeleteBuffer(ebo);
     }
 
 

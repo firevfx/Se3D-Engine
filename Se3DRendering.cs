@@ -24,11 +24,11 @@ public class Se3DRenderer
     {
         ///!!!!!
         //// Creates the optimized regular MODEL pool arrays, provides no out of bounds check and makes reading it much faster.
-        Se3DPoolComponent<int> lvlStcActiveInd = new Se3DPoolComponent<int>(ModelEntityManager.LvlStcModelPool.Pool.ActiveIndices);
-        Se3DPoolComponent<int> lvlDynActiveInd = new Se3DPoolComponent<int>(ModelEntityManager.LvlDynModelPool.Pool.ActiveIndices);
-        Se3DPoolComponent<int> traStcActiveInd = new Se3DPoolComponent<int>(ModelEntityManager.TraStcModelPool.Pool.ActiveIndices);
-        Se3DPoolComponent<int> traDynActiveInd = new Se3DPoolComponent<int>(ModelEntityManager.TraDynModelPool.Pool.ActiveIndices);
-        Se3DPoolComponent<MeshRecord> MeshRecords = new Se3DPoolComponent<MeshRecord>(AssetManager.MeshRecords);
+        Se3DArray<int> lvlStcActiveInd = new Se3DArray<int>(ModelEntityManager.LvlStcModelPool.Pool.ActiveIndices);
+        Se3DArray<int> lvlDynActiveInd = new Se3DArray<int>(ModelEntityManager.LvlDynModelPool.Pool.ActiveIndices);
+        Se3DArray<int> traStcActiveInd = new Se3DArray<int>(ModelEntityManager.TraStcModelPool.Pool.ActiveIndices);
+        Se3DArray<int> traDynActiveInd = new Se3DArray<int>(ModelEntityManager.TraDynModelPool.Pool.ActiveIndices);
+        Se3DArray<MeshRecord> MeshRecords = new Se3DArray<MeshRecord>(AssetManager.MeshRecords);
 
         int lvlStcCutoff = Math.Min(ModelEntityManager.LvlStcModelPool.Pool.ActiveCountCutoff, lvlStcActiveInd.Length);
         for(int i = 0; i < lvlStcCutoff; i++)
@@ -36,13 +36,14 @@ public class Se3DRenderer
             int index = lvlStcActiveInd[i];
             ref readonly var stcLvlStruct = ref ModelEntityManager.GetLevelModelEntity(index);
             ref readonly MeshRecord assetHandle = ref MeshRecords[stcLvlStruct.AssetIndex];
+            ref var matrix = ref ModelEntityManager.GetLevelModelMatrix(index);
             if(assetHandle.HasLightmapUV)
             {
-                Se3DDrawModelWithLightmap(in assetHandle, in stcLvlStruct.transformMatrix);
+                Se3DDrawModelWithLightmap(in assetHandle, in matrix);
             }
             else
             {
-                Se3DDrawModel(in assetHandle, in stcLvlStruct.transformMatrix);
+                Se3DDrawModel(in assetHandle, in matrix);
             }
             
         }
@@ -53,7 +54,8 @@ public class Se3DRenderer
             int index = traStcActiveInd[i];
             ref readonly var stcTraStruct = ref ModelEntityManager.GetTransientModelEntity(index);
             ref readonly MeshRecord assetHandle = ref MeshRecords[stcTraStruct.AssetIndex];
-            Se3DDrawModel(in assetHandle, in stcTraStruct.transformMatrix);
+            ref var matrix = ref ModelEntityManager.GetTransientModelMatrix(index);
+            Se3DDrawModel(in assetHandle, in matrix);
         }
 
         int lvlDynCutoff = Math.Min(ModelEntityManager.LvlDynModelPool.Pool.ActiveCountCutoff, lvlDynActiveInd.Length);
@@ -62,7 +64,8 @@ public class Se3DRenderer
             int index = lvlDynActiveInd[i];
             ref readonly var dynLvlStruct = ref ModelEntityManager.GetLevelModelEntity(index);
             ref readonly MeshRecord assetHandle = ref MeshRecords[dynLvlStruct.AssetIndex];
-            Se3DDrawModel(in assetHandle, in dynLvlStruct.transformMatrix);
+            ref var matrix = ref ModelEntityManager.GetLevelModelMatrix(index);
+            Se3DDrawModel(in assetHandle, in matrix);
         }
 
         int traDynCutoff = Math.Min(ModelEntityManager.TraDynModelPool.Pool.ActiveCountCutoff, traDynActiveInd.Length);
@@ -71,7 +74,8 @@ public class Se3DRenderer
             int index = traDynActiveInd[i];
             ref readonly var dynTraStruct = ref ModelEntityManager.GetTransientModelEntity(index);
             ref readonly MeshRecord assetHandle = ref MeshRecords[dynTraStruct.AssetIndex];
-            Se3DDrawModel(in assetHandle, in dynTraStruct.transformMatrix);
+            ref var matrix = ref ModelEntityManager.GetTransientModelMatrix(index);
+            Se3DDrawModel(in assetHandle, in matrix);
         }
     }
 
@@ -79,9 +83,9 @@ public class Se3DRenderer
     {
         ///!!!!!
         //// Creates the optimized regular INSTANCED MODEL pool arrays, provides no out of bounds check and makes reading it much faster.
-        Se3DPoolComponent<int> lvlStcInstActiveInd = new Se3DPoolComponent<int>(InstancedEntityManager.LvlStcInstModelPool.Pool.ActiveIndices);
-        Se3DPoolComponent<int> traStcInstActiveInd = new Se3DPoolComponent<int>(InstancedEntityManager.TraStcInstModelPool.Pool.ActiveIndices);
-        Se3DPoolComponent<MeshRecord> MeshRecords = new Se3DPoolComponent<MeshRecord>(AssetManager.MeshRecords);
+        Se3DArray<int> lvlStcInstActiveInd = new Se3DArray<int>(InstancedEntityManager.LvlStcInstModelPool.Pool.ActiveIndices);
+        Se3DArray<int> traStcInstActiveInd = new Se3DArray<int>(InstancedEntityManager.TraStcInstModelPool.Pool.ActiveIndices);
+        Se3DArray<MeshRecord> MeshRecords = new Se3DArray<MeshRecord>(AssetManager.MeshRecords);
 
         int lvlStcInstCutoff = Math.Min(InstancedEntityManager.LvlStcInstModelPool.Pool.ActiveCountCutoff, lvlStcInstActiveInd.Length);
         for(int i = 0; i < lvlStcInstCutoff; i++)
@@ -114,7 +118,7 @@ public class Se3DRenderer
     {
         Vector3 lightPos = new Vector3(-2.4f, 20.5f, 0.7f);
         var gl = renderBuffer.gl;
-        Se3DPoolComponent<PrimitiveRecord> primRecords = new Se3DPoolComponent<PrimitiveRecord>(AssetManager.PrimitiveRecords);
+        Se3DArray<PrimitiveRecord> primRecords = new Se3DArray<PrimitiveRecord>(AssetManager.PrimitiveRecords);
         gl.BindVertexArray(renderBuffer.vao);
 
         var shader = shaderManager.RenderShader;
@@ -140,7 +144,7 @@ public class Se3DRenderer
     public void Se3DDrawModelWithLightmap(in MeshRecord mesh, in Matrix4x4 transformMatrix)
     {
         var gl = renderBuffer.gl;
-        Se3DPoolComponent<PrimitiveRecord> primRecords = new Se3DPoolComponent<PrimitiveRecord>(AssetManager.PrimitiveRecords);
+        Se3DArray<PrimitiveRecord> primRecords = new Se3DArray<PrimitiveRecord>(AssetManager.PrimitiveRecords);
         gl.BindVertexArray(renderBuffer.vao);
 
         var shader = shaderManager.LightmapShader;
@@ -160,7 +164,7 @@ public class Se3DRenderer
     public void Se3DDrawModelInstanced(in MeshRecord mesh, uint firstMatrix, uint count)
     {
         var gl = renderBuffer.gl;
-        Se3DPoolComponent<PrimitiveRecord> primRecords = new Se3DPoolComponent<PrimitiveRecord>(AssetManager.PrimitiveRecords);
+        Se3DArray<PrimitiveRecord> primRecords = new Se3DArray<PrimitiveRecord>(AssetManager.PrimitiveRecords);
         gl.BindVertexArray(renderBuffer.instanceVAO);
         SilkShader shader = shaderManager.RenderInstShader;
         shader.Use();

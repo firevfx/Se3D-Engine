@@ -10,15 +10,16 @@ public class PhysicsShapeSetup
 
     public void SetupPhysicsShapes(Se3DPhysicsWorld world, MasterBuffers buffers)
     {
-        Se3DPoolComponent<int> lvlStcActiveInd = new Se3DPoolComponent<int>(ModelEntityManager.LvlStcModelPool.Pool.ActiveIndices);
-        Se3DPoolComponent<int> lvlDynActiveInd = new Se3DPoolComponent<int>(ModelEntityManager.LvlDynModelPool.Pool.ActiveIndices);
+        Se3DArray<int> lvlStcActiveInd = new Se3DArray<int>(ModelEntityManager.LvlStcModelPool.Pool.ActiveIndices);
+        Se3DArray<int> lvlDynActiveInd = new Se3DArray<int>(ModelEntityManager.LvlDynModelPool.Pool.ActiveIndices);
 
         int lvlStcCutoff = Math.Min(ModelEntityManager.LvlStcModelPool.Pool.ActiveCountCutoff, lvlStcActiveInd.Length);
         for(int i = 0; i < lvlStcCutoff; i++)
         {
             int index = lvlStcActiveInd[i];
             ref var lvlStcModelEnt = ref ModelEntityManager.GetLevelModelEntity(index);
-            Matrix4x4.Decompose(lvlStcModelEnt.transformMatrix, out Vector3 scale, out Quaternion rot, out Vector3 pos);
+            ref var matrix = ref ModelEntityManager.GetLevelModelMatrix(index);
+            Matrix4x4.Decompose(matrix, out Vector3 scale, out Quaternion rot, out Vector3 pos);
             int assetIdx = lvlStcModelEnt.AssetIndex;
 
             BodyType bodyType = AssetManager.assetProps[assetIdx].type;
@@ -36,7 +37,8 @@ public class PhysicsShapeSetup
         {
             int index = lvlDynActiveInd[i];
             ref var lvlDynModelEnt = ref ModelEntityManager.GetLevelModelEntity(index);
-            Matrix4x4.Decompose(lvlDynModelEnt.transformMatrix, out Vector3 scale, out Quaternion rot, out Vector3 pos);
+            ref var matrix = ref ModelEntityManager.GetLevelModelMatrix(index);
+            Matrix4x4.Decompose(matrix, out Vector3 scale, out Quaternion rot, out Vector3 pos);
             int assetIdx = lvlDynModelEnt.AssetIndex;
 
             BodyType bodyType = AssetManager.assetProps[assetIdx].type;
@@ -52,7 +54,7 @@ public class PhysicsShapeSetup
 
     public void SetupInstancedPhysicsShapes(Se3DPhysicsWorld world, MasterBuffers buffers)
     {
-        Se3DPoolComponent<int> lvlStcInstActiveInd = new Se3DPoolComponent<int>(InstancedEntityManager.LvlStcInstModelPool.Pool.ActiveIndices);
+        Se3DArray<int> lvlStcInstActiveInd = new Se3DArray<int>(InstancedEntityManager.LvlStcInstModelPool.Pool.ActiveIndices);
 
         int lvlStcInstCutoff = Math.Min(InstancedEntityManager.LvlStcInstModelPool.Pool.ActiveCountCutoff, lvlStcInstActiveInd.Length);
         for(int i = 0; i < lvlStcInstCutoff; i++)

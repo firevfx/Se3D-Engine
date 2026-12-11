@@ -91,7 +91,7 @@ public class Se3DPhysicsWorld
 
     public void SyncToPhysics()
     {
-        Se3DPoolComponent<DynamicPhysicsHandle> DynHandles = new Se3DPoolComponent<DynamicPhysicsHandle>(shapeManager.DynamicHandles);
+        Se3DArray<DynamicPhysicsHandle> DynHandles = new Se3DArray<DynamicPhysicsHandle>(shapeManager.DynamicHandles);
         ref var activeSet = ref sim.Bodies.ActiveSet;
         for(int i = 0; i < activeSet.Count; i++)
         {
@@ -109,9 +109,13 @@ public class Se3DPhysicsWorld
             /// Mapping the body shape's center into the object's origin via the offset
             /// Inverse of the creation step.
             Vector3 finalPos = bodyPos - Vector3.Transform(offset, orientation);
+            
+            ref var entMatrix = ref (DynHandle.Kind == Kind.Level
+                ? ref ModelEntityManager.GetLevelModelMatrix(owner)
+                : ref ModelEntityManager.GetTransientModelMatrix(owner));
 
-            Vector3 scale = Conversions.GetMatrixScale(in tempModelEntity.transformMatrix);
-            tempModelEntity.transformMatrix = Conversions.ConvertToMatrix(finalPos, orientation, scale);
+            Vector3 scale = Conversions.GetMatrixScale(in entMatrix);
+            entMatrix = Conversions.ConvertToMatrix(finalPos, orientation, scale);
         }
     }
 

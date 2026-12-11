@@ -7,7 +7,6 @@ public class Se3DScene
     int ScreenWidth;
     int ScreenHeight;
     public GL gl;
-    public BufferContextSetup BufferSetup;
     public MasterBuffers MasterBuffers;
     public RenderBuffer RenderBuffer;
 
@@ -17,6 +16,7 @@ public class Se3DScene
     public ShaderUniforms ShaderUniforms;
 
     ThirdPersonCamera TPCam;
+    Camera Camera => TPCam.camera;
 
     PhysicsSettings physSettings;
     Se3DPhysicsWorld PhysicsWorld;
@@ -73,14 +73,14 @@ public class Se3DScene
 
     public void Render()
     {
-         TPCam.camera.UpdateMatrices(ShaderUniforms, ShaderManager.RenderShader, ScreenWidth, ScreenHeight);
-         TPCam.camera.UpdateMatrices(ShaderUniforms, ShaderManager.LightmapShader, ScreenWidth, ScreenHeight);
-         TPCam.camera.UpdateMatrices(ShaderUniforms, ShaderManager.RenderInstShader, ScreenWidth, ScreenHeight);
-         TPCam.camera.UpdateMatrices(ShaderUniforms, ShaderManager.LightmapInstShader, ScreenWidth, ScreenHeight);
+        Camera.UpdateMatrices(ShaderUniforms, ShaderManager.RenderShader, ScreenWidth, ScreenHeight);
+        Camera.UpdateMatrices(ShaderUniforms, ShaderManager.LightmapShader, ScreenWidth, ScreenHeight);
+        Camera.UpdateMatrices(ShaderUniforms, ShaderManager.RenderInstShader, ScreenWidth, ScreenHeight);
+        Camera.UpdateMatrices(ShaderUniforms, ShaderManager.LightmapInstShader, ScreenWidth, ScreenHeight);
 
-         /// Just... change this later. Forget about it. If it works it works.
-         TPCam.camera.UpdateRenderShaderViewPos(ShaderUniforms, ShaderManager.RenderShader);
-         Renderer.Render(); /// DOES ALL RENDERING
+        /// Just... change this later. Forget about it. If it works it works.
+        Camera.UpdateRenderShaderViewPos(ShaderUniforms, ShaderManager.RenderShader);
+        Renderer.Render(); /// DOES ALL RENDERING
     }
 
     public void Resize(Vector2D<int> newSize)
@@ -167,7 +167,7 @@ public class Se3DScene
     {
         PhysicsWorld.Dispose();
         RenderBuffer.Dispose();
-        
+
     }
 
 

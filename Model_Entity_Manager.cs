@@ -20,6 +20,9 @@ public static class ModelEntityManager
     public static ref ModelEntity GetLevelModelEntity(int slot) => ref _levelModels[slot].Base;
     public static ref ModelEntity GetTransientModelEntity(int slot) => ref _transientModels[slot].Base;
 
+    public static ref Matrix4x4 GetLevelModelMatrix(int slot) => ref _levelModels[slot].Base.transformMatrix;
+    public static ref Matrix4x4 GetTransientModelMatrix(int slot) => ref _transientModels[slot].Base.transformMatrix;
+
 
     // Amount of struct entities
     public static int LevelEntityAmount;
@@ -77,21 +80,6 @@ public static class ModelEntityManager
         _transientModels[structIndex] = new TransientEntity<ModelEntity>(modelData, structIndex);
         _transientModels[structIndex].GenerationCounter = gen;
         
-    }
-
-
-    public static void SetLevelMatrix(int slot, Matrix4x4 matrix)
-    {
-        var entity = GetLevelEntity(slot).Base;
-        entity.transformMatrix = matrix;
-        _levelModels[slot].Base = entity;
-    }
-
-    public static void SetTransientMatrix(int slot, Matrix4x4 matrix)
-    {
-        var entity = GetTransientEntity(slot).Base;
-        entity.transformMatrix = matrix;
-        _transientModels[slot].Base = entity;
     }
 
 }

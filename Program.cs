@@ -17,6 +17,7 @@ class se3dEngine
       void OnLoad()
       {
          MainWindowContext.Load();
+         /// define scene after the window context has loaded
          MainScene = new Se3DScene(MainWindowContext.BufferSetup.gl, initialScreenWidth, initialScreenHeight);
          MainScene.Load();
       }

@@ -16,8 +16,4 @@ public class CameraWrappers
         TPCam.Update(target);
     }
 
-    public Vector3 GetNormalizedForward()
-    {
-        return TPCam.flattenedForward;
-    }
 }

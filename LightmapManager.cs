@@ -12,9 +12,9 @@ public class LightmapImageContext
 
     public string lightmapPath { get; private set; }
 
-    public LightmapImageContext(GL _gl, string path)
+    public LightmapImageContext(GL gl, string path)
     {
-        gl = _gl;
+        this.gl = gl;
         lightmapPath = path;
         LoadLightmapImage();
     }

@@ -1,5 +1,6 @@
 ﻿using Silk.NET.Windowing;
 using Silk.NET.Maths;
+using Silk.NET.OpenGL;
 
 class se3dEngine
 {
@@ -12,13 +13,13 @@ class se3dEngine
       Se3DScene? MainScene = null;
       
       IWindow Window = MainWindowContext.window;
-
-      
+       
       void OnLoad()
       {
          MainWindowContext.Load();
          /// define scene after the window context has loaded
-         MainScene = new Se3DScene(MainWindowContext.BufferSetup.gl, initialScreenWidth, initialScreenHeight);
+         GL gl = MainWindowContext.BufferSetup.gl;
+         MainScene = new Se3DScene(gl, initialScreenWidth, initialScreenHeight);
          MainScene.Load();
       }
 

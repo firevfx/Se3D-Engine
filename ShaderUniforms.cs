@@ -6,9 +6,9 @@ using System.Runtime.InteropServices;
 public class ShaderUniforms
 {
     private GL gl;
-    public ShaderUniforms(GL _gl)
+    public ShaderUniforms(GL gl)
     {
-        gl = _gl;
+        this.gl = gl;
     }
 
     public void SetUniform(uint handle, string name, float value)

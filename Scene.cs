@@ -34,9 +34,9 @@ public class Se3DScene
     void FrameBufferSRGB() => gl.Enable(EnableCap.FramebufferSrgb); 
     void SecureAssets() => AssetManager.SecureAssetLookup(); /// Secure asset lookup to frozen dictionary
 
-    public Se3DScene(GL _gl, int screenWidth, int screenHeight)
+    public Se3DScene(GL gl, int screenWidth, int screenHeight)
     {
-        gl = _gl;
+        this.gl = gl;
         ScreenWidth = screenWidth;
         ScreenHeight = screenHeight;
     }

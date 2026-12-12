@@ -26,9 +26,9 @@ public class RenderBuffer : IDisposable
 
     public MasterBuffers MasterBuffers;
     
-    public RenderBuffer(GL _gl, MasterBuffers buffers)
+    public RenderBuffer(GL gl, MasterBuffers buffers)
     {
-        gl = _gl;
+        this.gl = gl;
         MasterBuffers = buffers;
 
         AllocateMasterVertexBuffer(MasterBuffers.VertexBufferAlloc);

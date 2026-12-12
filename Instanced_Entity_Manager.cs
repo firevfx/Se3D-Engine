@@ -35,7 +35,10 @@ public static class InstancedEntityManager
     public static int LevelInstEntityAmount;
     public static int TransientInstEntityAmount;
 
+    public static ref Matrix4x4 GetLevelMatrix(int slot) => ref _instancedLevelMatrices[slot];
+    public static ref Matrix4x4 GetTransientMatrix(int slot) => ref _instancedTransientMatrices[slot];
 
+    
     public static ReadOnlySpan<Matrix4x4> GetLevelMatrices(int start, int count)
     {
         return InstancedLevelMatrices.Slice(start, count);
@@ -43,14 +46,11 @@ public static class InstancedEntityManager
 
     public static ReadOnlySpan<Matrix4x4> GetLevelMatricesFromEntities(int start, int end)
     {
-        int matrixStart = LevelInstModels[start].Base.MatrixStartIndex;
-        int matrixEnd = LevelInstModels[end].Base.MatrixEndIndex;
+        int matrixStart = GetInstLevelModelEntity(start).MatrixStartIndex;
+        int matrixEnd = GetInstLevelModelEntity(end).MatrixEndIndex;
         int matrixCount = matrixEnd - matrixStart + 1;
         return GetLevelMatrices(matrixStart, matrixCount);
     }
-
-    public static ref Matrix4x4 GetLevelMatrix(int slot) => ref _instancedLevelMatrices[slot];
-    public static ref Matrix4x4 GetTransientMatrix(int slot) => ref _instancedTransientMatrices[slot];
 
 
     public static void AssignLvlInstancedModel(int assetInd, Matrix4x4[] matrices, int structIndex)

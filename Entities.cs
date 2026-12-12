@@ -1,6 +1,11 @@
 using System.Numerics;
 using BepuPhysics;
 
+public interface IModel
+{
+    
+}
+
 public struct ModelEntity
 {
     public Matrix4x4 transformMatrix;

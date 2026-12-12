@@ -13,11 +13,11 @@ public class SilkShader : IDisposable
     public void Dispose() => gl.DeleteProgram(shaderProgramHandle);
     public void Use() => gl.UseProgram(shaderProgramHandle);
 
-    public SilkShader(GL _gl, string? vertexPath = null, string? fragmentPath = null)
+    public SilkShader(GL gl, string? vertexPath = null, string? fragmentPath = null)
     {
 
 
-        gl = _gl;
+        this.gl = gl;
         shaderProgramHandle = gl.CreateProgram();
 
         uint? vertexHandle = null;
@@ -68,6 +68,8 @@ public class SilkShader : IDisposable
 
     }
 
+
+    /// strictly as backup in case its ever needed later don't worry about this for now
     private uint LoadFallbackSilkShader(ShaderType type, string src)
     {
         uint handle = gl.CreateShader(type);

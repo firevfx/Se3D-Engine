@@ -29,7 +29,7 @@ public struct Se3DObject
         structIndex = structI;
         AssetIndex = assetInd;
         properties = props;
-        GenCounter = ModelEntityManager.TransientModels[structI].GenerationCounter;
+        GenCounter = ModelEntityManager.GetTransientEntity(structI).GenerationCounter;
         spawned = true;
         Collider = default;
     }
@@ -37,7 +37,7 @@ public struct Se3DObject
     public bool isStale()
     {
         if(!spawned) return true; // If it was never spawned that counts as stale
-        return ModelEntityManager.TransientModels[structIndex].GenerationCounter != GenCounter;
+        return ModelEntityManager.GetTransientEntity(structIndex).GenerationCounter != GenCounter;
     }
 
     public void HasCollisionShape(Se3DObjectCollider collider)

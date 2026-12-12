@@ -1,12 +1,9 @@
 using System.Numerics;
 
-public static class ModelEntityManager
+public static class ModelEntityManager : 
 {
     private static readonly TransientEntity<ModelEntity>[] _transientModels = new TransientEntity<ModelEntity>[Se3DAlloc.TransientModelAlloc];
     private static readonly LevelEntity<ModelEntity>[] _levelModels = new LevelEntity<ModelEntity>[Se3DAlloc.LevelModelAlloc];
-
-    public static ReadOnlySpan<TransientEntity<ModelEntity>> TransientModels => _transientModels;
-    public static ReadOnlySpan<LevelEntity<ModelEntity>> LevelModels => _levelModels;
 
     public static LevelEntityPool LvlStcModelPool = new LevelEntityPool(Se3DAlloc.LevelModelAlloc);
     public static LevelEntityPool LvlDynModelPool = new LevelEntityPool(Se3DAlloc.LevelModelAlloc);

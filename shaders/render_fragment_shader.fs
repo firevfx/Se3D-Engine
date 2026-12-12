@@ -23,10 +23,10 @@ vec3 blinnPhong()
     float specularStrength = 1.0;
     vec3 viewDir = normalize(viewPos - FragPos);
 
-    /// negate lightDir because "reflect" expects from light source to fragment, but we have it the other way around based on lightDir
-    vec3 reflectDir = reflect(-lightDir, norm); 
+    /// the average between the lightDir and viewDir
+    vec3 halfwayDir = normalize(lightDir + viewDir); 
 
-    float spec = pow(max(dot(viewDir, reflectDir), 0.0), 128);
+    float spec = pow(max(dot(norm, halfwayDir), 0.0), 128.0);
     vec3 specular = specularStrength * spec * lightColor.rgb;
 
     vec3 result = (ambient + diffuse + specular) * objectColor;
@@ -38,7 +38,6 @@ void main()
     //blinn phong. Has ambient, diffuse, and specular
     vec3 result = blinnPhong();
     FragColor = vec4(result, 1.0);
-    //FragColor = texture(baseTexture, vUV0);
 }
 
  

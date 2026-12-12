@@ -14,14 +14,14 @@ public class ShaderManager
     public ShaderManager(GL gl)
     {
         this.gl = gl;
-        RenderShader = new SilkShader(gl, ShadersConfig.renderVS, renderFS);
+        RenderShader = new SilkShader(gl, ShadersConfig.renderVS, ShadersConfig.renderFS);
         
         /// Lightmap will share the render vertex shader so that i dont need to duplicate the render matrices logic
-        LightmapShader = new SilkShader(gl, renderVS, staticLightmapFS);
+        LightmapShader = new SilkShader(gl, ShadersConfig.renderVS, ShadersConfig.staticLightmapFS);
 
         /// instance shaders
-        RenderInstShader = new SilkShader(gl, instanceShaderVS, renderFS);
-        LightmapInstShader = new SilkShader(gl, instanceShaderVS, staticLightmapFS)
+        RenderInstShader = new SilkShader(gl, ShadersConfig.instanceShaderVS, ShadersConfig.renderFS);
+        LightmapInstShader = new SilkShader(gl, ShadersConfig.instanceShaderVS, ShadersConfig.staticLightmapFS)
 ;
     }
 

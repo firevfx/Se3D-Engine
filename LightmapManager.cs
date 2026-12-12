@@ -21,6 +21,7 @@ public class LightmapImageContext
 
     public void LoadLightmapImage()
     {
+        if(!File.Exists(lightmapPath)) return;
         uint lightmapID = gl.GenTexture();
 
         gl.ActiveTexture(TextureUnit.Texture0 + lightmapUnit);

@@ -23,11 +23,6 @@ public class Se3DScene
 
     Se3DScriptManager ScriptsManager = new Se3DScriptManager();
 
-    const string staticLevelAssets = "D:/Se3D/mainGLTFs/level_static.glb"; // static level assets
-    const string dynamicLevelAssets = "D:/Se3D/mainGLTFs/level_dynamic.glb"; // dynamic level assets
-    const string staticTransientAssets = "D:/Se3D/mainGLTFs/transient_static.glb"; // static transient assets
-    const string dynamicTransientAssets = "D:/Se3D/mainGLTFs/transient_dynamic.glb"; // dynamic transient assets
-
     const string lvlLightmapImage = "D:/Se3D/Lightmaps/level_static_lightmap.png"; // static level lightmap
 
     void EnableDepth() => gl.Enable(EnableCap.DepthTest);   
@@ -95,11 +90,11 @@ public class Se3DScene
          try
          {
             /// parses the LEVEL assets glbs
-            Se3DAssetParser.ParseGLB(RenderBuffer, staticLevelAssets, isLevel: true);
-            Se3DAssetParser.ParseGLB(RenderBuffer, dynamicLevelAssets, isLevel: true);
+            Se3DAssetParser.ParseGLB(RenderBuffer, ModelsConfig.staticLevelAssets, isLevel: true);
+            Se3DAssetParser.ParseGLB(RenderBuffer, ModelsConfig.dynamicLevelAssets, isLevel: true);
             /// parses the TRANSIENT assets glbs
-            Se3DAssetParser.ParseGLB(RenderBuffer, staticTransientAssets, isLevel: false);
-            Se3DAssetParser.ParseGLB(RenderBuffer, dynamicTransientAssets, isLevel: false);     
+            Se3DAssetParser.ParseGLB(RenderBuffer, ModelsConfig.staticTransientAssets, isLevel: false);
+            Se3DAssetParser.ParseGLB(RenderBuffer, ModelsConfig.dynamicTransientAssets, isLevel: false);     
          }
          catch (InvalidOperationException e)
          {

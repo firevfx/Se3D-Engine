@@ -1,10 +1,6 @@
 using System.Numerics;
 using BepuPhysics;
 
-public interface IModel
-{
-    
-}
 
 public struct ModelEntity
 {

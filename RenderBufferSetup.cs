@@ -15,6 +15,8 @@ public class RenderBuffer : IDisposable
     public uint positionsVBO { get; private set ;} // vertex buffer object
 
     public uint instanceVBO { get; private set; }
+
+    public uint dynamicVBO { get; private set; }
     public uint vao { get; private set ;} // vertex array object 
 
     public uint instanceVAO { get; private set; }
@@ -35,6 +37,7 @@ public class RenderBuffer : IDisposable
         AllocateMasterIndexBuffer(MasterBuffers.IndexBufferAlloc);
         AllocateMasterInstancedVertexBuffer(MasterBuffers.InstanceBufferAlloc);
         AllocateMasterPositionsBuffer(MasterBuffers.VertexBufferAlloc);
+
 
         vao = gl.GenVertexArray();
         gl.BindVertexArray(vao);
@@ -61,8 +64,24 @@ public class RenderBuffer : IDisposable
         gl.BindBuffer(BufferTargetARB.ArrayBuffer, instanceVBO);
         SetInstVertexAttribPointers();
 
+
+
         gl.BindVertexArray(0);
   
+    }
+
+    public unsafe void AllocateMasterSkinnedVertexBuffer(int alloc)
+    {
+        uint byteSize = GetByteSize<SkinnedVertex>();
+        nuint dynVBufferSize = (nuint)alloc;
+        nuint totalByteSize = byteSize * dynVBufferSize;
+        dynamicVBO = gl.CreateBuffer();
+        gl.NamedBufferStorage(
+            dynamicVBO,
+            totalByteSize,
+            null,
+            BufferStorageMask.DynamicStorageBit
+        );
     }
 
     public unsafe void AllocateMasterInstancedVertexBuffer(int instVertexBufferAlloc)
@@ -129,6 +148,19 @@ public class RenderBuffer : IDisposable
     
     /// All the fill methods here will have a ReadOnlySpan passed in later so it can be filled gradually
     public void FillMasterInstancedVertexBuffer()
+    {
+        int instAmount = InstancedEntityManager.LvlInstTracker;
+        if(instAmount > 0)
+        {
+            gl.NamedBufferSubData(
+                instanceVBO,
+                0,
+                InstancedEntityManager.GetLevelMatrices(0, instAmount) /// does level matrices for now. 
+            );
+        }
+    }
+
+    public void FillMasterSkinnedVertexBuffer()
     {
         int instAmount = InstancedEntityManager.LvlInstTracker;
         if(instAmount > 0)
@@ -225,9 +257,22 @@ public class RenderBuffer : IDisposable
         gl.EnableVertexAttribArray(0);
     }
 
+    public unsafe void SetSkinnedVertexPointers()
+    {
+        uint array4Size = GetByteSize<int>() * 4;
+        uint totalSize = GetByteSize<SkinnedVertex>();
+        uint offset = 0;
+        gl.VertexAttribPointer(9, 4, VertexAttribPointerType.Float, false, totalSize, (void*)offset); // BONE INDICES
+        gl.EnableVertexAttribArray(9);
+        offset += array4Size;
+        gl.VertexAttribPointer(10, 4, VertexAttribPointerType.Float, false, totalSize, (void*)offset); // BONE WEIGHTS
+        gl.EnableVertexAttribArray(10);
+
+    }
+
     public unsafe void SetInstVertexAttribPointers()
     {
-        uint vector4Size = GetByteSize<Vector4>();
+        uint vector4Size = GetByteSize<Vector4>(); /// Goes each row in the matrix, which is a vector4;
         uint matrix4x4Size = GetByteSize<Matrix4x4>();
 
         for(uint i = 0; i < 4; i++)

@@ -50,15 +50,6 @@ public static class Se3DPhysicsShapes
 
     }
 
-    public static (Vector3, Vector3, Vector3) CalculateBEPUTransforms(int assetIdx, Vector3 pos, Quaternion rot, Vector3 scale)
-    {
-        return (
-            CalculateBEPUPosition(assetIdx, pos, scale, rot),
-            CalculateBEPUScale(assetIdx, scale),
-            CalculateBEPUOffset(assetIdx, scale)
-        );
-    }
-
     public static StaticHandle CreateStaticDescription(Simulation sim, TypedIndex typedInd, Vector3 pos, Quaternion rot)
     {
         StaticDescription description = new StaticDescription(
@@ -98,8 +89,8 @@ public static class Se3DPhysicsShapes
         for(int p = 0; p < points.Length; p++)
             points[p] *= scale;
         (var convex, Vector3 center) = world.CreateConvex(points);
-        TypedIndex convexShapeIndex = sim.Shapes.Add(convex);
         Vector3 finalPos = CalculateBEPUPosition(pos, rot, center);
+        TypedIndex convexShapeIndex = sim.Shapes.Add(convex);
         StaticHandle handle = CreateStaticDescription(sim, convexShapeIndex, finalPos, rot);
         return (handle, center);
     }
@@ -206,6 +197,15 @@ public static class Se3DPhysicsShapes
     
     public static Vector3 CalculateBEPUPosition(Vector3 objPosition, Quaternion rot, Vector3 scaledCenter) => 
         objPosition + Vector3.Transform(scaledCenter, rot);
+    
+    public static (Vector3, Vector3, Vector3) CalculateBEPUTransforms(int assetIdx, Vector3 pos, Quaternion rot, Vector3 scale)
+    {
+        return (
+            CalculateBEPUPosition(assetIdx, pos, scale, rot),
+            CalculateBEPUScale(assetIdx, scale),
+            CalculateBEPUOffset(assetIdx, scale)
+        );
+    }
     
     public static int ChooseShape(
         Se3DPhysicsWorld world,

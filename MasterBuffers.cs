@@ -7,9 +7,13 @@ public class MasterBuffers
 
     public Vector3[] MasterPositionsBuffer { get; private set; }
 
+    public SkinnedVertex[] MasterSkinnedVertexBuffer { get; private set; } /// for rigged characters
+
     public int VertexBufferTracker = 0;
     public int IndexBufferTracker = 0;
     public int PositionsBufferTracker = 0;
+
+    public int SkinnedVertexBufferTracker = 0;
 
     public int InstanceBufferAlloc;
     public int VertexBufferAlloc;
@@ -20,6 +24,7 @@ public class MasterBuffers
         MasterVertexBuffer = new VertexAttributes[vertexBufferAlloc];
         MasterPositionsBuffer = new Vector3[vertexBufferAlloc];
         MasterIndexBuffer = new uint[indexBufferAlloc];
+        MasterSkinnedVertexBuffer = new SkinnedVertex[vertexBufferAlloc]; // Just for now, its size will change later
         InstanceBufferAlloc = instBufferAlloc;
         VertexBufferAlloc = vertexBufferAlloc;
         IndexBufferAlloc = indexBufferAlloc;
@@ -28,6 +33,11 @@ public class MasterBuffers
     public void AddVertexToBuffer(VertexAttributes vertex)
     {
         MasterVertexBuffer[VertexBufferTracker++] = vertex;
+    }
+
+    public void AddSkinnedVertexToBuffer(SkinnedVertex vertex)
+    {
+        MasterSkinnedVertexBuffer[SkinnedVertexBufferTracker++] = vertex;
     }
 
     public void AddIndexToBuffer(uint index)
@@ -39,6 +49,7 @@ public class MasterBuffers
     {
         MasterPositionsBuffer[PositionsBufferTracker++] = pos;
     }
+
 
 
     public Span<Vector3> GetVerticesFromMesh(MeshRecord mesh)

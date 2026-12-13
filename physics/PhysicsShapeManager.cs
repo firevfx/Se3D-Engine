@@ -28,6 +28,9 @@ public class ShapeManager
     public int LevelAlloc;
     public int TransientAlloc;
 
+    public void RemoveDynamicHandle(int i) => _dynHandles[i] = default;
+    public void RemoveStaticHandle(int i) => _stcHandles[i] = default;
+
 
     public ShapeManager()
     {

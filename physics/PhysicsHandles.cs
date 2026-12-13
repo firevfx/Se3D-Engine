@@ -14,6 +14,7 @@ namespace Se3D.PhysicsHandles
         public int Owner;
         public Kind Kind;
         public Vector3 Offset;
+        public ShapeType Shape;
 
         public DynamicPhysicsHandle(int owner, BodyHandle handle, Kind _kind, Vector3 offset)
         {

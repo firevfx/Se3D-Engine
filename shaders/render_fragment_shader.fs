@@ -24,6 +24,7 @@ vec3 blinnPhong()
     vec3 viewDir = normalize(viewPos - FragPos);
 
     /// the average between the lightDir and viewDir
+    // Fixes a nasty edge case from standard phong so the bounce angle can't exceed 90 degrees
     vec3 halfwayDir = normalize(lightDir + viewDir); 
 
     float spec = pow(max(dot(norm, halfwayDir), 0.0), 128.0);

@@ -70,7 +70,7 @@ public class Se3DPhysicsWorld
         SyncToPhysics(); /// Syncs the physics to the asset transforms.
     }
 
-    public void SetupWorkerLists()
+    private void SetupWorkerLists()
     {
         CollisionLists = new QuickList<CollisionData>[ThreadCount];
         for (int i = 0; i < ThreadCount; i++)
@@ -89,7 +89,7 @@ public class Se3DPhysicsWorld
         }
     }
 
-    public void SyncToPhysics()
+    private void SyncToPhysics()
     {
         Se3DArray<DynamicPhysicsHandle> DynHandles = new Se3DArray<DynamicPhysicsHandle>(shapeManager.DynamicHandles);
         ref var activeSet = ref sim.Bodies.ActiveSet;
@@ -118,8 +118,7 @@ public class Se3DPhysicsWorld
             entMatrix = Conversions.ConvertToMatrix(finalPos, orientation, scale);
         }
     }
-
-    public (ConvexHull, Vector3) CreateConvex(Span<Vector3> points)
+    internal (ConvexHull, Vector3) CreateConvex(Span<Vector3> points)
     {
         ConvexHullHelper.CreateShape(points, simBuffer, out Vector3 center, out ConvexHull hull);
         return (hull, center);
@@ -151,16 +150,8 @@ public class Se3DPhysicsWorld
         var handle = GetStaticHandle(index);
         return sim.Statics[handle];
     }
-
-    public BodyHandle GetBodyHandle(int index)
-    {
-        return shapeManager.DynamicHandles[index].Handle;
-    }
-
-    public StaticHandle GetStaticHandle(int index)
-    {
-        return shapeManager.StaticHandles[index].Handle;
-    }
+    public BodyHandle GetBodyHandle(int index) => shapeManager.DynamicHandles[index].Handle;
+    public StaticHandle GetStaticHandle(int index) => shapeManager.StaticHandles[index].Handle;
 
     public void ChangeBodyPosition(int index, Vector3 newPos)
     {
@@ -175,6 +166,7 @@ public class Se3DPhysicsWorld
         body.Pose.Orientation = newRot;
         body.Awake = true;
     }
+
 
 
     

@@ -1,8 +1,13 @@
 
 using System.Numerics;
+using BepuPhysics.Constraints;
+using SharpGLTF.Schema2;
+
 public class RigParsing
-{
-    public (MeshRecord, int[], Vector3, Vector3) ParseSkinnedMesh(RenderBuffer RenderBuffer, SharpGLTF.Schema2.Mesh glbMesh)
+{   
+
+    ///  rigs will be level assets only so put it only part of that pool
+    public static (MeshRecord, int[], Vector3, Vector3) ParseMesh(RenderBuffer RenderBuffer, SharpGLTF.Schema2.Mesh glbMesh)
     {
         List<int> materialsIndRaw = new List<int>();
 
@@ -19,81 +24,45 @@ public class RigParsing
 
         for(int p = 0; p < primCount; p++)
         {
-            
             int firstIndex = RenderBuffer.MasterBuffers.IndexBufferTracker;
             int firstVertex = RenderBuffer.MasterBuffers.VertexBufferTracker;
-
-
+    
             var primitive = glbMesh.Primitives[p];
-            var meshPosAccessor = primitive.GetVertexAccessor("POSITION"); // Grabs 3D point positions for the model
-            var meshIndexAccessor = primitive.GetIndexAccessor(); // Grabs the index data regarding how the points connect
-            var meshUV0Accessor = primitive.GetVertexAccessor("TEXCOORD_0"); // Texture slot 1, combined texture maps
-            var meshUV1Accessor = primitive.GetVertexAccessor("TEXCOORD_1"); // Texture slot 2, lightmaps
-            var meshNormalAccessor = primitive.GetVertexAccessor("NORMAL");
-            var meshJointsAccessor  = primitive.GetVertexAccessor("JOINTS_0");
-            var meshWeightsAccessor = primitive.GetVertexAccessor("WEIGHTS_0");
 
-            allHaveUV1 = meshUV1Accessor != null;
+            AssetParsingData data = AssetParsingHelpers.GetAssetAccessorData(primitive); // grabs the needed accessor data
 
-            if(meshPosAccessor == null || meshIndexAccessor == null) 
-                throw new Exception("Missing crucial index and position buffer data");
+            allHaveUV1 = primitive.GetVertexAccessor("TEXCOORD_1") != null;
             
-            if(meshJointsAccessor == null || meshWeightsAccessor == null)
-                throw new Exception("Missing crucial joints and weights data");
-
-            IList<Vector3> positions = meshPosAccessor.AsVector3Array();
-            var indices = primitive.GetIndices();
-
-            IList<Vector2> uv0 = null;
-            if (meshUV0Accessor != null) uv0 = meshUV0Accessor.AsVector2Array();
-
-            IList<Vector2> uv1 = null;
-            if (meshUV1Accessor != null) uv1 = meshUV1Accessor.AsVector2Array();
-
-            IList<Vector3> normals = meshNormalAccessor.AsVector3Array();
-
-            IList<Vector4> joints = meshJointsAccessor.AsVector4Array();
-            IList<Vector4> weights = meshWeightsAccessor.AsVector4Array();
-
-            int vertexCount = positions.Count;
-
             int freeMatSlot = MaterialParsing.ParseAndSetupMaterial(primitive, RenderBuffer); // PARSES the material for this primitive
 
-            for(int i = 0; i < positions.Count; i++)
+            for(int i = 0; i < data.positions.Count; i++)
             {
                 /// edits the totalMin and totalMax, ensuring that it will be at its absolute bounds for this mesh even among many primitives
-                totalMin = Vector3.Min(totalMin, positions[i]);
-                totalMax = Vector3.Max(totalMax, positions[i]);
+                totalMin = Vector3.Min(totalMin, data.positions[i]);
+                totalMax = Vector3.Max(totalMax, data.positions[i]);
             }
 
-            for(int i = 0; i < indices.Count; i++)
+            for(int i = 0; i < data.positions.Count; i++)
             {
-                RenderBuffer.MasterBuffers.AddIndexToBuffer(indices[i]);
+                RenderBuffer.MasterBuffers.AddPositionToBuffer(data.positions[i]);
+                VertexAttributes vertex = new VertexAttributes {
+                    Normal = data.normals[i],
+                    TexCoords0 = data.uv0.Count != 0 ? data.uv0[i] : Vector2.Zero,
+                    TexCoords1 = data.uv1.Count != 0 ? data.uv1[i] : Vector2.Zero
+                };
+                RenderBuffer.MasterBuffers.AddVertexToBuffer(vertex);
             }
 
-            for(int i = 0; i < vertexCount; i++)
+            for(int i = 0; i < data.indices.Count; i++)
             {
-                VertexAttributes vertexAttrib = new VertexAttributes {
-                    Normal = normals[i],
-                    TexCoords0 = uv0 != null ? uv0[i] : Vector2.Zero,
-                    TexCoords1 = uv1 != null ? uv1[i] : Vector2.Zero
-                };
-                SkinnedVertex skinnedVertex = new SkinnedVertex
-                {
-                    Attributes = vertexAttrib,
-                    BoneIndex0 = (ushort)joints[i].X, BoneIndex1 = (ushort)joints[i].Y, BoneIndex2 = (ushort)joints[i].Z, BoneIndex3 = (ushort)joints[i].W,
-                    BoneWeight0 = (ushort)weights[i].X, BoneWeight1 = (ushort)weights[i].Y, BoneWeight2 = (ushort)weights[i].Z, BoneWeight3 = (ushort)weights[i].W
-                };
-                RenderBuffer.MasterBuffers.AddPositionToBuffer(positions[i]);
-                RenderBuffer.MasterBuffers.AddSkinnedVertexToBuffer(skinnedVertex);
-
+                RenderBuffer.MasterBuffers.AddIndexToBuffer(data.indices[i]);
             }
 
             PrimitiveRecord primRecord = new PrimitiveRecord {
                 IndexStart = (uint)firstIndex,
-                IndexCount = (uint)indices.Count,
+                IndexCount = (uint)data.indices.Count,
                 VertexStart = firstVertex,
-                VertexCount = vertexCount, /// hopefully this is the accurate vertex count
+                VertexCount = data.positions.Count, /// hopefully this is the accurate vertex count
                 MaterialIndex = freeMatSlot,
             };
 
@@ -111,5 +80,50 @@ public class RigParsing
         };
 
         return (meshRecord, materialsIndRaw.ToArray(), totalMin, totalMax);
+
     }
+    public static void ParseRigGLB(RenderBuffer RenderBuffer, string glbPath)
+    {
+        if (!File.Exists(glbPath)) return;
+        
+        ModelRoot root = ModelRoot.Load(glbPath);
+
+        int currentAlloc = Se3DAlloc.LevelModelAlloc;
+        
+        /// checks allocations, exits and throws exceptions if it finds any
+        AssetParsingHelpers.CheckAllocations(glbPath, root, currentAlloc);
+
+        //// THIS SETS THE STRUCT INDEX TO the associated counters from asset manager so it can carry across parsing and line up.
+        /// For example, if it needs to parse level dynamic/static separately the counter index carries over
+        int fixedStructIndex = AssetManager.LevelAssetCounter;
+        int fixedInstStructIndex = InstancedEntityManager.LevelInstEntityAmount;
+        int fixedAssetIndex = AssetManager.LevelAssetCounter + AssetManager.TransientAssetCounter;
+
+        var groupedMeshes = root.LogicalNodes 
+            .Where(node => node.Mesh != null) 
+            .GroupBy(node => node.Mesh);
+
+        var distinctGroups = groupedMeshes.Where(group => group.Count() == 1);
+        var instancedGroups = groupedMeshes.Where(group => group.Count() > 1);
+
+        foreach(var group in distinctGroups)
+        {   
+            Node firstNode = group.First();
+            if (firstNode.Mesh == null) return;
+            (AssetProperties props, string assetName) = AssetParsingHelpers.SetupNode(firstNode);
+            /// PARSES IT
+            (MeshRecord meshRecord, int[] chosenMats, Vector3 min, Vector3 max) = ParseMesh(RenderBuffer, firstNode.Mesh);  
+
+            AssetParsingHelpers.SetupLevelAsset(firstNode.WorldMatrix, props.mobility, fixedStructIndex, fixedAssetIndex);
+
+            AssetParsingHelpers.OffloadAssetInfo(in meshRecord, assetName, fixedAssetIndex, props, true); /// it is a level asset so it is true
+            /// stores its bounds: BaseCenter, and BaseSize by passing in the min and max
+            AssetParsingHelpers.AddAssetBounds(fixedAssetIndex, min, max);
+
+            fixedStructIndex++; 
+            fixedAssetIndex++;
+        }
+    }
+
+
 }

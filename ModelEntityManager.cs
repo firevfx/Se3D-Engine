@@ -17,8 +17,8 @@ public static class ModelEntityManager
     public static ref ModelEntity GetLevelModelEntity(int slot) => ref _levelModels[slot].Base;
     public static ref ModelEntity GetTransientModelEntity(int slot) => ref _transientModels[slot].Base;
 
-    public static ref Matrix4x4 GetLevelModelMatrix(int slot) => ref _levelModels[slot].Base.transformMatrix;
-    public static ref Matrix4x4 GetTransientModelMatrix(int slot) => ref _transientModels[slot].Base.transformMatrix;
+    public static ref Matrix4x4 GetLevelModelMatrix(int slot) => ref _levelModels[slot].Base.TransformMatrix;
+    public static ref Matrix4x4 GetTransientModelMatrix(int slot) => ref _transientModels[slot].Base.TransformMatrix;
 
 
     // Amount of struct entities

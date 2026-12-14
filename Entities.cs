@@ -1,21 +1,24 @@
 using System.Numerics;
 using BepuPhysics;
 
+public interface IModelEntity {}
 
-public struct ModelEntity
+public struct ModelEntity : IModelEntity
 {
-    public Matrix4x4 transformMatrix;
+    public Matrix4x4 TransformMatrix;
     //public int[] matSlots { get; set; } = null!;
     public int ShapeIndex { get; set; }
     public int AssetIndex;
     public ModelEntity(Matrix4x4 tMatrix, int assetInd)
     {
-        transformMatrix = tMatrix;
+        TransformMatrix = tMatrix;
         AssetIndex = assetInd;
         ShapeIndex = -1;
     }
     
 }
+
+
 
 
 public readonly record struct MaterialEntity
@@ -44,11 +47,11 @@ public readonly record struct MaterialEntity
 public struct LevelEntity<T> where T : struct
 {
     public T Base;
-    public int fixedIndex;
+    public int FixedStructIndex;
     public LevelEntity(T baseEnt, int fixedInd)
     {
         Base = baseEnt;
-        fixedIndex = fixedInd;
+        FixedStructIndex = fixedInd;
         
     }
 }
@@ -57,17 +60,17 @@ public struct TransientEntity<T> where T : struct
 {
     public T Base;
     public int GenerationCounter; // To fight against stale references
-    public int structInd;
+    public int StructIndex;
     public TransientEntity(T baseEnt, int structIndex)
     {
         Base = baseEnt;
         GenerationCounter = 0;
-        structInd = structIndex;
+        StructIndex = structIndex;
     }
 
 }
 
-public struct InstancedModelEntity // Covers a POOL of instanced objects rather than one instanced objects as it needs a big transform matrix for everything.
+public struct InstancedModelEntity : IModelEntity // Covers a POOL of instanced objects rather than one instanced objects as it needs a big transform matrix for everything.
 {
     public int MatrixStartIndex { get; init; }
     public int MatrixEndIndex { get; init; }
@@ -80,5 +83,20 @@ public struct InstancedModelEntity // Covers a POOL of instanced objects rather 
         MatrixEndIndex = end;
         Count = count;
         AssetIndex = assetInd;
+    }
+}
+
+public struct AnimatedEntity : IModelEntity
+{
+    public Matrix4x4 transformMatrix;
+    public int ShapeIndex;
+    public int MeshStart;
+    public int MeshCount;
+
+    public AnimatedEntity(ref Matrix4x4 m, int start, int count)
+    {
+        transformMatrix = m;
+        MeshStart = start;
+        MeshCount = count;
     }
 }

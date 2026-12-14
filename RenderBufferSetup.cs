@@ -1,10 +1,6 @@
-using Silk.NET.Windowing;
-using Silk.NET.Maths;
 using Silk.NET.OpenGL;
 using System.Numerics;
 using System.Runtime.CompilerServices;
-using BepuUtilities;
-using SharpGLTF.Memory;
 
 
 public class RenderBuffer : IDisposable
@@ -12,26 +8,28 @@ public class RenderBuffer : IDisposable
     public GL gl { get; private set ;}
     public uint vbo { get; private set ;} // vertex buffer object
 
-    public uint positionsVBO { get; private set ;} // vertex buffer object
-
+    public uint positionsVBO { get; private set; } // vertex buffer object
+    public uint skinnedPositionsVBO { get; private set; }
     public uint instanceVBO { get; private set; }
+    public uint animationVBO { get; private set; }
 
-    public uint dynamicVBO { get; private set; }
     public uint vao { get; private set ;} // vertex array object 
-
     public uint instanceVAO { get; private set; }
+    public uint animationVAO { get; private set; }
 
-    public uint ebo { get; private set ;} // element buffer object
+    public uint ebo { get; private set;} // element buffer object
+    public uint skinnedEBO { get; private set; }
 
-    
     
 
     public MasterBuffers MasterBuffers;
+    public VertexPointers VertexPointers;
     
     public RenderBuffer(GL gl, MasterBuffers buffers)
     {
         this.gl = gl;
         MasterBuffers = buffers;
+        VertexPointers = new VertexPointers(gl);
 
         AllocateMasterVertexBuffer(MasterBuffers.VertexBufferAlloc);
         AllocateMasterIndexBuffer(MasterBuffers.IndexBufferAlloc);
@@ -43,28 +41,39 @@ public class RenderBuffer : IDisposable
         gl.BindVertexArray(vao);
 
         gl.BindBuffer(BufferTargetARB.ArrayBuffer, positionsVBO);
-
-        SetPositionPointers();
+        VertexPointers.SetVertexPointers(0, GetByteSize<Vector3>()); /// POSITIONS;
 
         gl.BindBuffer(BufferTargetARB.ArrayBuffer, vbo);
+        VertexPointers.SetVertexPointers(1, 3, GetByteSize<VertexAttributes>()); /// normals, uv0, uv1
+
         gl.BindBuffer(BufferTargetARB.ElementArrayBuffer, ebo);
-
-        SetVertexAttribPointers();
-
 
         instanceVAO = gl.GenVertexArray();
         gl.BindVertexArray(instanceVAO);
 
         gl.BindBuffer(BufferTargetARB.ArrayBuffer, positionsVBO);
-        SetPositionPointers();
+        VertexPointers.SetVertexPointers(0, GetByteSize<Vector3>()); /// POSITIONS;
+
         gl.BindBuffer(BufferTargetARB.ArrayBuffer, vbo);  
-        SetVertexAttribPointers();
-        gl.BindBuffer(BufferTargetARB.ElementArrayBuffer, ebo);
+        VertexPointers.SetVertexPointers(1, 3, GetByteSize<VertexAttributes>()); /// normals, uv0, uv1
 
         gl.BindBuffer(BufferTargetARB.ArrayBuffer, instanceVBO);
-        SetInstVertexAttribPointers();
+        VertexPointers.SetVertexPointers(4, 7, GetByteSize<Matrix4x4>()); /// normals, uv0, uv1
 
+        gl.BindBuffer(BufferTargetARB.ElementArrayBuffer, ebo);
 
+        animationVAO = gl.GenVertexArray();
+        gl.BindVertexArray(animationVAO);
+
+        gl.BindBuffer(BufferTargetARB.ArrayBuffer, skinnedPositionsVBO);
+        VertexPointers.SetVertexPointers(0, GetByteSize<Vector3>()); /// POSITIONS;
+
+        gl.BindBuffer(BufferTargetARB.ArrayBuffer, animationVBO);
+        VertexPointers.SetVertexPointers(1, 3, GetByteSize<SkinnedVertex>());
+        
+        VertexPointers.SetVertexPointers(9, 10, GetByteSize<SkinnedVertex>(), VertexPointers.SizeOf(1, 3));
+
+        gl.BindBuffer(BufferTargetARB.ElementArrayBuffer, skinnedEBO);
 
         gl.BindVertexArray(0);
   
@@ -75,9 +84,9 @@ public class RenderBuffer : IDisposable
         uint byteSize = GetByteSize<SkinnedVertex>();
         nuint dynVBufferSize = (nuint)alloc;
         nuint totalByteSize = byteSize * dynVBufferSize;
-        dynamicVBO = gl.CreateBuffer();
+        animationVBO = gl.CreateBuffer();
         gl.NamedBufferStorage(
-            dynamicVBO,
+            animationVBO,
             totalByteSize,
             null,
             BufferStorageMask.DynamicStorageBit
@@ -128,6 +137,23 @@ public class RenderBuffer : IDisposable
             BufferStorageMask.DynamicStorageBit
         );
     }
+
+    public unsafe void AllocateMasterSkinnedPositionsBuffer(int skinnedBufferAlloc)
+    {
+        uint posByteSize = GetByteSize<Vector3>();
+        nuint posBufferSize = (nuint)skinnedBufferAlloc;
+        nuint totalByteSize = posBufferSize * posByteSize;
+
+        skinnedPositionsVBO = gl.CreateBuffer();
+        gl.NamedBufferStorage(
+            skinnedPositionsVBO,
+            totalByteSize,
+            null,
+            BufferStorageMask.DynamicStorageBit
+        );
+    }
+
+
 
     public unsafe void AllocateMasterIndexBuffer(int indexBufferAlloc)
     {
@@ -230,58 +256,22 @@ public class RenderBuffer : IDisposable
         }
     }
 
-    public unsafe void SetVertexAttribPointers()
+    public void FillMasterSkinnedIndexBuffer()
     {
-        uint stride = GetByteSize<VertexAttributes>();
-        uint vector3Size = GetByteSize<Vector3>();
-        uint vector2Size = GetByteSize<Vector2>();
-
-        uint offset = 0;
-
-        /// tells the VAO how to interpret your vertex buffer data
-        gl.VertexAttribPointer(1, 3, VertexAttribPointerType.Float, false, stride, (void*)offset); // NORMAL
-        gl.EnableVertexAttribArray(1);
-        offset += vector3Size; 
-
-        gl.VertexAttribPointer(2, 2, VertexAttribPointerType.Float, false, stride, (void*)offset); // TEXCOORDS 0
-        gl.EnableVertexAttribArray(2);
-        offset += vector2Size; 
-
-        gl.VertexAttribPointer(3, 2, VertexAttribPointerType.Float, false, stride, (void*)offset); // TEXCOORDS 1
-        gl.EnableVertexAttribArray(3);
-
-    }
-    public unsafe void SetPositionPointers()
-    {
-        gl.VertexAttribPointer(0, 3, VertexAttribPointerType.Float, false, GetByteSize<Vector3>(), (void*)0); //  POSITION
-        gl.EnableVertexAttribArray(0);
-    }
-
-    public unsafe void SetSkinnedVertexPointers()
-    {
-        uint array4Size = GetByteSize<int>() * 4;
-        uint totalSize = GetByteSize<SkinnedVertex>();
-        uint offset = 0;
-        gl.VertexAttribPointer(9, 4, VertexAttribPointerType.Float, false, totalSize, (void*)offset); // BONE INDICES
-        gl.EnableVertexAttribArray(9);
-        offset += array4Size;
-        gl.VertexAttribPointer(10, 4, VertexAttribPointerType.Float, false, totalSize, (void*)offset); // BONE WEIGHTS
-        gl.EnableVertexAttribArray(10);
-
-    }
-
-    public unsafe void SetInstVertexAttribPointers()
-    {
-        uint vector4Size = GetByteSize<Vector4>(); /// Goes each row in the matrix, which is a vector4;
-        uint matrix4x4Size = GetByteSize<Matrix4x4>();
-
-        for(uint i = 0; i < 4; i++)
+        if(MasterBuffers.IndexBufferTracker > 0)
         {
-            /// tells the instance VAO how to interpret your vertex buffer data
-            gl.VertexAttribPointer(4 + i, 4, VertexAttribPointerType.Float, false, matrix4x4Size, (void*)(i * vector4Size)); //  POSITION
-            gl.EnableVertexAttribArray(4 + i);
-            gl.VertexAttribDivisor(4 + i, 1);
+            ReadOnlySpan<uint> bufferSlice = new ReadOnlySpan<uint>(
+     
+                MasterBuffers.MasterIndexBuffer, 
+                0, 
+                MasterBuffers.IndexBufferTracker
+            );
 
+            gl.NamedBufferSubData(
+                skinnedEBO,
+                0,
+                bufferSlice
+            );
         }
     }
 

@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Numerics;
 using SharpGLTF.Schema2;
 using SharpGLTF.Memory;
+using System.Data;
 public static class AssetParsingHelpers
 {
     public static string ParseCustomProperty(string json, string property)
@@ -36,6 +37,11 @@ public static class AssetParsingHelpers
             ModelEntityManager.AssignStcLevelModel(transformMatrix, counterIndex, assetInd);
         else
              ModelEntityManager.AssignDynLevelModel(transformMatrix,  counterIndex, assetInd);
+    }
+
+    public static void SetupAnimatedLevelAsset(in Matrix4x4 transformMatrix, int counterIndex, int meshStart, int meshCount)
+    {
+        AnimatedEntityManager.AssignDynLevelModel(transformMatrix, counterIndex, meshStart, meshCount);
     }
 
 

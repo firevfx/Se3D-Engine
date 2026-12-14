@@ -4,15 +4,15 @@ using System;
 
 public class Se3DRenderer
 {
-    private RenderBuffer renderBuffer;
-    private ShaderManager shaderManager;
+    private RenderBuffer RenderBuffer;
+    private ShaderManager ShaderManager;
 
-    private ShaderUniforms uniforms;
-    public Se3DRenderer(RenderBuffer _renderBuffer, ShaderUniforms _uniforms, ShaderManager _shaderManager)
+    private ShaderUniforms Uniforms;
+    public Se3DRenderer(RenderBuffer renderBuffer, ShaderUniforms uniforms, ShaderManager shaderManager)
     {
-        renderBuffer = _renderBuffer;
-        shaderManager = _shaderManager;
-        uniforms = _uniforms;
+        RenderBuffer = renderBuffer;
+        ShaderManager = shaderManager;
+        Uniforms = uniforms;
     }
     public void Render()
     {
@@ -117,22 +117,22 @@ public class Se3DRenderer
     public void Se3DDrawModel(in MeshRecord mesh, in Matrix4x4 transformMatrix)
     {
         Vector3 lightPos = new Vector3(4.1f, 5.9f, -1.0f);
-        var gl = renderBuffer.gl;
+        var gl = RenderBuffer.gl;
         Se3DArray<PrimitiveRecord> primRecords = new Se3DArray<PrimitiveRecord>(AssetManager.PrimitiveRecords);
-        gl.BindVertexArray(renderBuffer.vao);
+        gl.BindVertexArray(RenderBuffer.vao);
 
-        var shader = shaderManager.RenderShader;
+        var shader = ShaderManager.RenderShader;
         shader.Use();
 
         // sets lightPos for blinn phong here for now
-        uniforms.SetUniform(shader.shaderProgramHandle, "lightPos", lightPos);
+        Uniforms.SetUniform(shader.shaderProgramHandle, "lightPos", lightPos);
 
         for(int i = mesh.PrimitiveStart; i < mesh.PrimitiveStart + mesh.PrimitiveCount; i++)
         {
-            uniforms.SetUniform(shader.shaderProgramHandle, "model", in transformMatrix);
+            Uniforms.SetUniform(shader.shaderProgramHandle, "model", in transformMatrix);
             var record = primRecords[i];
             SetTexturesActive(in record);
-            uniforms.SetUniform(shader.shaderProgramHandle, "baseTexture", 0);
+            Uniforms.SetUniform(shader.shaderProgramHandle, "baseTexture", 0);
             //gl.GetInteger(GetPName.ElementArrayBufferBinding, out int boundEbo);
             //gl.GetBufferParameter(BufferTargetARB.ElementArrayBuffer, BufferPNameARB.BufferSize, out int eboBytes);
             //gl.GetBufferParameter(BufferTargetARB.ArrayBuffer, BufferPNameARB.BufferSize, out int vboBytes);
@@ -143,36 +143,36 @@ public class Se3DRenderer
 
     public void Se3DDrawModelWithLightmap(in MeshRecord mesh, in Matrix4x4 transformMatrix)
     {
-        var gl = renderBuffer.gl;
+        var gl = RenderBuffer.gl;
         Se3DArray<PrimitiveRecord> primRecords = new Se3DArray<PrimitiveRecord>(AssetManager.PrimitiveRecords);
-        gl.BindVertexArray(renderBuffer.vao);
+        gl.BindVertexArray(RenderBuffer.vao);
 
-        var shader = shaderManager.LightmapShader;
+        var shader = ShaderManager.LightmapShader;
         shader.Use();
 
         for(int i = mesh.PrimitiveStart; i < mesh.PrimitiveStart + mesh.PrimitiveCount; i++)
         {
-            uniforms.SetUniform(shader.shaderProgramHandle, "model", in transformMatrix);
+            Uniforms.SetUniform(shader.shaderProgramHandle, "model", in transformMatrix);
             var record = primRecords[i];
             SetTexturesActive(in record);
-            uniforms.SetUniform(shader.shaderProgramHandle, "baseTexture", 0);
-            uniforms.SetUniform(shader.shaderProgramHandle, "lightmapTexture", 4); /// hardcode 4 for now, change this later
+            Uniforms.SetUniform(shader.shaderProgramHandle, "baseTexture", 0);
+            Uniforms.SetUniform(shader.shaderProgramHandle, "lightmapTexture", 4); /// hardcode 4 for now, change this later
             Se3DDrawVertexElements(gl, in record);
         }
     }
 
     public void Se3DDrawModelInstanced(in MeshRecord mesh, uint firstMatrix, uint count)
     {
-        var gl = renderBuffer.gl;
+        var gl = RenderBuffer.gl;
         Se3DArray<PrimitiveRecord> primRecords = new Se3DArray<PrimitiveRecord>(AssetManager.PrimitiveRecords);
-        gl.BindVertexArray(renderBuffer.instanceVAO);
-        SilkShader shader = shaderManager.RenderInstShader;
+        gl.BindVertexArray(RenderBuffer.instanceVAO);
+        SilkShader shader = ShaderManager.RenderInstShader;
         shader.Use();
         for(int i = mesh.PrimitiveStart; i < mesh.PrimitiveStart + mesh.PrimitiveCount; i++)
         {
             var record = primRecords[i];
             SetTexturesActive(in record);
-            uniforms.SetUniform(shader.shaderProgramHandle, "baseTexture", 0);
+            Uniforms.SetUniform(shader.shaderProgramHandle, "baseTexture", 0);
             //gl.GetInteger(GetPName.ElementArrayBufferBinding, out int boundEbo);
             //gl.GetBufferParameter(BufferTargetARB.ElementArrayBuffer, BufferPNameARB.BufferSize, out int eboBytes);
             //gl.GetBufferParameter(BufferTargetARB.ArrayBuffer, BufferPNameARB.BufferSize, out int vboBytes);
@@ -183,7 +183,7 @@ public class Se3DRenderer
 
     public void SetTexturesActive(in PrimitiveRecord record)
     {
-        var gl = renderBuffer.gl;
+        var gl = RenderBuffer.gl;
         int materialInd = record.MaterialIndex;
         ref var materialEnt = ref MaterialManager.GetMaterialEntity(materialInd);
         int albedoSlot = materialEnt.Albedo;

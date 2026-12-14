@@ -7,7 +7,7 @@ public class RigParsing
 {   
 
     ///  rigs will be level assets only so put it only part of that pool
-    public static (MeshRecord, int[], Vector3, Vector3) ParseMesh(RenderBuffer RenderBuffer, SharpGLTF.Schema2.Mesh glbMesh)
+    public static (MeshRecord, int[], Vector3, Vector3) ParseSkinnedMesh(RenderBuffer RenderBuffer, SharpGLTF.Schema2.Mesh glbMesh)
     {
         List<int> materialsIndRaw = new List<int>();
 
@@ -30,6 +30,7 @@ public class RigParsing
             var primitive = glbMesh.Primitives[p];
 
             AssetParsingData data = AssetParsingHelpers.GetAssetAccessorData(primitive); // grabs the needed accessor data
+            RigParsingData rigData = AssetParsingHelpers.GetAssetRigData(primitive);
 
             allHaveUV1 = primitive.GetVertexAccessor("TEXCOORD_1") != null;
             
@@ -50,7 +51,13 @@ public class RigParsing
                     TexCoords0 = data.uv0.Count != 0 ? data.uv0[i] : Vector2.Zero,
                     TexCoords1 = data.uv1.Count != 0 ? data.uv1[i] : Vector2.Zero
                 };
-                RenderBuffer.MasterBuffers.AddVertexToBuffer(vertex);
+                SkinnedVertex skinnedVertex = new SkinnedVertex
+                {
+                    Attributes = vertex,
+                    BoneIndex0 = (ushort)rigData.joints[i].X, BoneIndex1 = (ushort)rigData.joints[i].Y, BoneIndex2 = (ushort)rigData.joints[i].Z, BoneIndex3 = (ushort)rigData.joints[i].W,
+                    BoneWeight0 = (ushort)rigData.weights[i].X, BoneWeight1 = (ushort)rigData.weights[i].Y, BoneWeight2 = (ushort)rigData.weights[i].Z, BoneWeight3 = (ushort)rigData.weights[i].W
+                };
+                RenderBuffer.MasterBuffers.AddSkinnedVertexToBuffer(skinnedVertex);
             }
 
             for(int i = 0; i < data.indices.Count; i++)
@@ -98,31 +105,31 @@ public class RigParsing
         int fixedStructIndex = AssetManager.LevelAssetCounter;
         int fixedInstStructIndex = InstancedEntityManager.LevelInstEntityAmount;
         int fixedAssetIndex = AssetManager.LevelAssetCounter + AssetManager.TransientAssetCounter;
-
+        
         var groupedMeshes = root.LogicalNodes 
             .Where(node => node.Mesh != null) 
             .GroupBy(node => node.Mesh);
 
-        var distinctGroups = groupedMeshes.Where(group => group.Count() == 1);
-        var instancedGroups = groupedMeshes.Where(group => group.Count() > 1);
+        var groups = groupedMeshes.Where(group => group.Count() == 1);
 
-        foreach(var group in distinctGroups)
+        int meshStart = AssetManager.LevelAssetCounter + AssetManager.TransientAssetCounter; /// should be snapshot of the starting point, rather than change with the loop
+        int meshCount = groups.Count();
+
+        foreach(var group in groups)
         {   
             Node firstNode = group.First();
             if (firstNode.Mesh == null) return;
             (AssetProperties props, string assetName) = AssetParsingHelpers.SetupNode(firstNode);
             /// PARSES IT
-            (MeshRecord meshRecord, int[] chosenMats, Vector3 min, Vector3 max) = ParseMesh(RenderBuffer, firstNode.Mesh);  
-
-            AssetParsingHelpers.SetupLevelAsset(firstNode.WorldMatrix, props.mobility, fixedStructIndex, fixedAssetIndex);
+            (MeshRecord meshRecord, int[] chosenMats, Vector3 min, Vector3 max) = ParseSkinnedMesh(RenderBuffer, firstNode.Mesh);  
 
             AssetParsingHelpers.OffloadAssetInfo(in meshRecord, assetName, fixedAssetIndex, props, true); /// it is a level asset so it is true
             /// stores its bounds: BaseCenter, and BaseSize by passing in the min and max
             AssetParsingHelpers.AddAssetBounds(fixedAssetIndex, min, max);
-
-            fixedStructIndex++; 
-            fixedAssetIndex++;
         }
+        //Matrix4x4 m = Conversions.ConvertToMatrix()
+        // for now this will spawn at the center, so 0,0,0;
+        AssetParsingHelpers.SetupAnimatedLevelAsset(Matrix4x4.Identity, fixedStructIndex, meshStart, meshCount);
     }
 
 

@@ -2,18 +2,12 @@ using System.Numerics;
 
 public class MasterBuffers
 {
-    public VertexAttributes[] MasterVertexBuffer { get; private set; }
-    public uint[] MasterIndexBuffer { get; private set; }
-
-    public Vector3[] MasterPositionsBuffer { get; private set; }
-
-    public SkinnedVertex[] MasterSkinnedVertexBuffer { get; private set; } /// for rigged characters
-
-    public int VertexBufferTracker = 0;
-    public int IndexBufferTracker = 0;
-    public int PositionsBufferTracker = 0;
-
-    public int SkinnedVertexBufferTracker = 0;
+    public BufferArray<VertexAttributes> MasterVertexBuffer { get; private set; }
+    public BufferArray<SkinnedVertex> MasterSkinnedVertexBuffer { get; private set; } /// for rigged characters
+    public BufferArray<uint> MasterIndexBuffer { get; private set; }
+    public BufferArray<uint> MasterSkinnedIndexBuffer { get ; private set; }
+    public BufferArray<Vector3> MasterPositionsBuffer { get; private set; }
+    public BufferArray<Vector3> MasterSkinnedPositionsBuffer { get; private set; }
 
     public int InstanceBufferAlloc;
     public int VertexBufferAlloc;
@@ -21,10 +15,12 @@ public class MasterBuffers
 
     public MasterBuffers(int vertexBufferAlloc, int indexBufferAlloc, int instBufferAlloc)
     {
-        MasterVertexBuffer = new VertexAttributes[vertexBufferAlloc];
-        MasterPositionsBuffer = new Vector3[vertexBufferAlloc];
-        MasterIndexBuffer = new uint[indexBufferAlloc];
-        MasterSkinnedVertexBuffer = new SkinnedVertex[vertexBufferAlloc]; // Just for now, its size will change later
+        MasterVertexBuffer = new(vertexBufferAlloc);
+        MasterPositionsBuffer = new(vertexBufferAlloc);
+        MasterSkinnedPositionsBuffer = new(vertexBufferAlloc);
+        MasterIndexBuffer = new(indexBufferAlloc);
+        MasterSkinnedIndexBuffer = new(indexBufferAlloc);
+        MasterSkinnedVertexBuffer = new(vertexBufferAlloc); // Just for now, its size will change later
         InstanceBufferAlloc = instBufferAlloc;
         VertexBufferAlloc = vertexBufferAlloc;
         IndexBufferAlloc = indexBufferAlloc;
@@ -32,25 +28,23 @@ public class MasterBuffers
 
     public void AddVertexToBuffer(VertexAttributes vertex)
     {
-        MasterVertexBuffer[VertexBufferTracker++] = vertex;
+        MasterVertexBuffer.AddToBuffer(vertex);
     }
 
     public void AddSkinnedVertexToBuffer(SkinnedVertex vertex)
     {
-        MasterSkinnedVertexBuffer[SkinnedVertexBufferTracker++] = vertex;
+        MasterSkinnedVertexBuffer.AddToBuffer(vertex);
     }
 
     public void AddIndexToBuffer(uint index)
     {
-        MasterIndexBuffer[IndexBufferTracker++] = index;
+        MasterIndexBuffer.AddToBuffer(index);
     }
 
     public void AddPositionToBuffer(Vector3 pos)
     {
-        MasterPositionsBuffer[PositionsBufferTracker++] = pos;
+        MasterPositionsBuffer.AddToBuffer(pos);
     }
-
-
 
     public Span<Vector3> GetVerticesFromMesh(MeshRecord mesh)
     {
@@ -58,7 +52,7 @@ public class MasterBuffers
         var primRecordEnd = AssetManager.GetPrimitiveRecord(mesh.PrimitiveStart + mesh.PrimitiveCount - 1);
         var vertexStart = primRecordStart.VertexStart;
         var vertexCount = primRecordEnd.VertexStart + primRecordEnd.VertexCount - vertexStart;
-        Span<Vector3> verticesSpan = MasterPositionsBuffer.AsSpan(vertexStart, vertexCount);
+        Span<Vector3> verticesSpan = MasterPositionsBuffer.GetFromBuffer(vertexStart, vertexCount);
         return verticesSpan;
     }
 }

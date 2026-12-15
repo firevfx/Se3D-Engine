@@ -24,8 +24,8 @@ public class RigParsing
 
         for(int p = 0; p < primCount; p++)
         {
-            int firstIndex = RenderBuffer.MasterBuffers.IndexBufferTracker;
-            int firstVertex = RenderBuffer.MasterBuffers.VertexBufferTracker;
+            int firstIndex = RenderBuffer.MasterBuffers.MasterIndexBuffer.BufferTracker;
+            int firstVertex = RenderBuffer.MasterBuffers.MasterVertexBuffer.BufferTracker;
     
             var primitive = glbMesh.Primitives[p];
 

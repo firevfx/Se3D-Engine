@@ -52,9 +52,10 @@ public class Se3DScene
 
     void Setup()
     {
+        MaterialParsing.InitializeDefaultMaterial(gl);
         SetupCamera();
         SetupAssets();
-        SetupMaterialsAndShaders();
+        SetupShaders();
         SetupPhysics();
         SetupGameScripts();
     }
@@ -108,17 +109,14 @@ public class Se3DScene
          }
 
          /// fills our big master buffers with the data from when we parsed
-         RenderBuffer.FillMasterVertexBuffer();
-         RenderBuffer.FillMasterIndexBuffer();
-         RenderBuffer.FillMasterInstancedVertexBuffer(); 
-         RenderBuffer.FillMasterPositionsBuffer();
+         RenderBuffer.InitialFillBuffers();
+
 
          SecureAssets();
     }
 
-    void SetupMaterialsAndShaders()
+    void SetupShaders()
     {
-        MaterialParsing.InitializeDefaultMaterial(gl);
         ShaderManager = new ShaderManager(gl);
         ShaderUniforms = new ShaderUniforms(gl);
         

@@ -7,11 +7,12 @@ public class VertexPointers
 {
     private GL gl;
 
-    private static readonly (VertexAttribPointerType, int)[] PointerFormats = new (VertexAttribPointerType, int)[11];
+    private readonly (VertexAttribPointerType, int)[] PointerFormats = new (VertexAttribPointerType, int)[11];
 
     public VertexPointers(GL gl)
     {
         this.gl = gl;
+        SetupPointerLayout();
     }
     public void SetupPointerLayout()
     {
@@ -19,6 +20,7 @@ public class VertexPointers
         PointerFormats[1] = (VertexAttribPointerType.Float, 3); // normals
         PointerFormats[2] = (VertexAttribPointerType.Float, 2); // uv0
         PointerFormats[3] = (VertexAttribPointerType.Float, 2); // uv1
+        for (int i = 4; i <= 7; i++) PointerFormats[i] = (VertexAttribPointerType.Float, 4); 
         PointerFormats[9] = (VertexAttribPointerType.UnsignedShort, 4); // joints
         PointerFormats[10] = (VertexAttribPointerType.UnsignedShort, 4); // weights
     }
@@ -45,8 +47,12 @@ public class VertexPointers
         for(int i = startLoc; i <= endLoc; i++)
         {
             var(type, size) = PointerFormats[i];
-        
-            gl.VertexAttribPointer((uint)i, size, type, false, stride, (void*)_offset);
+            if(i == 9)
+                /// joints need to be integers in the shader
+                gl.VertexAttribIPointer((uint)i, size, VertexAttribIType.UnsignedShort, stride, (void*)_offset);
+            else
+                gl.VertexAttribPointer((uint)i, size, type, false, stride, (void*)_offset);
+            
             SetEnableArray((uint)i);
             _offset += (uint)(size * (type == VertexAttribPointerType.UnsignedShort ? 2 : 4));
         }

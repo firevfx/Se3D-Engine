@@ -31,10 +31,13 @@ public class RenderBuffer : IDisposable
         MasterBuffers = buffers;
         VertexPointers = new VertexPointers(gl);
 
-        AllocateMasterVertexBuffer(MasterBuffers.VertexBufferAlloc);
-        AllocateMasterIndexBuffer(MasterBuffers.IndexBufferAlloc);
-        AllocateMasterInstancedVertexBuffer(MasterBuffers.InstanceBufferAlloc);
-        AllocateMasterPositionsBuffer(MasterBuffers.VertexBufferAlloc);
+        vbo = AllocateBuffer<VertexAttributes>(MasterBuffers.VertexBufferAlloc); /// regular master vertex buffer
+        animationVBO = AllocateBuffer<SkinnedVertex>(MasterBuffers.VertexBufferAlloc); /// skinned master vertex buffer
+        ebo = AllocateBuffer<uint>(MasterBuffers.IndexBufferAlloc); /// regular index buffer
+        skinnedEBO = AllocateBuffer<uint>(MasterBuffers.IndexBufferAlloc); /// skinned index buffer
+        instanceVBO = AllocateBuffer<Matrix4x4>(MasterBuffers.InstanceBufferAlloc); /// instanced buffer
+        positionsVBO = AllocateBuffer<Vector3>(MasterBuffers.VertexBufferAlloc); /// regular positions buffer
+        skinnedPositionsVBO = AllocateBuffer<Vector3>(MasterBuffers.VertexBufferAlloc); /// skinned positions buffer
 
 
         vao = gl.GenVertexArray();
@@ -59,6 +62,10 @@ public class RenderBuffer : IDisposable
 
         gl.BindBuffer(BufferTargetARB.ArrayBuffer, instanceVBO);
         VertexPointers.SetVertexPointers(4, 7, GetByteSize<Matrix4x4>()); /// normals, uv0, uv1
+        for (uint i = 4; i <= 7; i++)
+        {
+            gl.VertexAttribDivisor(i, 1);
+        }
 
         gl.BindBuffer(BufferTargetARB.ElementArrayBuffer, ebo);
 
@@ -79,201 +86,27 @@ public class RenderBuffer : IDisposable
   
     }
 
-    public unsafe void AllocateMasterSkinnedVertexBuffer(int alloc)
+    public unsafe uint AllocateBuffer<T> (int alloc) where T : unmanaged
     {
-        uint byteSize = GetByteSize<SkinnedVertex>();
-        nuint dynVBufferSize = (nuint)alloc;
-        nuint totalByteSize = byteSize * dynVBufferSize;
-        animationVBO = gl.CreateBuffer();
+        uint byteSize = GetByteSize<T>();
+        nuint totalByteSize = (nuint)(byteSize * alloc);
+        uint bufferObject = gl.CreateBuffer();
         gl.NamedBufferStorage(
-            animationVBO,
+            bufferObject,
             totalByteSize,
             null,
             BufferStorageMask.DynamicStorageBit
         );
-    }
+        return bufferObject;
+    } 
 
-    public unsafe void AllocateMasterInstancedVertexBuffer(int instVertexBufferAlloc)
+    public void FillBuffer<T>(uint bufferObject, int elementOffset, ReadOnlySpan<T> spanSlice) where T : unmanaged
     {
-        uint matrixByteSize = GetByteSize<Matrix4x4>();
-        nuint instBufferSize = (nuint)instVertexBufferAlloc;
-        nuint totalByteSize = matrixByteSize * instBufferSize;
-
-        instanceVBO = gl.CreateBuffer();
-        gl.NamedBufferStorage(
-            instanceVBO,
-            totalByteSize,
-            null,
-            BufferStorageMask.DynamicStorageBit
-        );
-    }
-
-    public unsafe void AllocateMasterVertexBuffer(int vertexBufferAlloc)
-    {
-        uint vertexByteSize = GetByteSize<VertexAttributes>();
-        nuint vertexBufferSize = (nuint)vertexBufferAlloc;
-        nuint totalByteSize = vertexBufferSize * vertexByteSize;
-
-        vbo = gl.CreateBuffer();
-        gl.NamedBufferStorage(
-            vbo,
-            totalByteSize,
-            null,
-            BufferStorageMask.DynamicStorageBit
-        );
-    }
-
-    public unsafe void AllocateMasterPositionsBuffer(int vertexBufferAlloc)
-    {
-        uint posByteSize = GetByteSize<Vector3>();
-        nuint posBufferSize = (nuint)vertexBufferAlloc;
-        nuint totalByteSize = posBufferSize * posByteSize;
-
-        positionsVBO = gl.CreateBuffer();
-        gl.NamedBufferStorage(
-            positionsVBO,
-            totalByteSize,
-            null,
-            BufferStorageMask.DynamicStorageBit
-        );
-    }
-
-    public unsafe void AllocateMasterSkinnedPositionsBuffer(int skinnedBufferAlloc)
-    {
-        uint posByteSize = GetByteSize<Vector3>();
-        nuint posBufferSize = (nuint)skinnedBufferAlloc;
-        nuint totalByteSize = posBufferSize * posByteSize;
-
-        skinnedPositionsVBO = gl.CreateBuffer();
-        gl.NamedBufferStorage(
-            skinnedPositionsVBO,
-            totalByteSize,
-            null,
-            BufferStorageMask.DynamicStorageBit
-        );
-    }
-
-
-
-    public unsafe void AllocateMasterIndexBuffer(int indexBufferAlloc)
-    {
-        uint indexByteSize = GetByteSize<uint>();
-        nuint indexBufferSize = (nuint)indexBufferAlloc;
-        nuint totalByteSize = indexBufferSize * indexByteSize;
-
-        ebo = gl.CreateBuffer();
-
-        gl.NamedBufferStorage(
-            ebo,
-            totalByteSize,
-            null,
-            BufferStorageMask.DynamicStorageBit
-        );
+        nint byteOffset = elementOffset * (nint)GetByteSize<T>();
+        if(!spanSlice.IsEmpty)
+            gl.NamedBufferSubData(bufferObject, byteOffset, spanSlice);
     }
     
-    
-    /// All the fill methods here will have a ReadOnlySpan passed in later so it can be filled gradually
-    public void FillMasterInstancedVertexBuffer()
-    {
-        int instAmount = InstancedEntityManager.LvlInstTracker;
-        if(instAmount > 0)
-        {
-            gl.NamedBufferSubData(
-                instanceVBO,
-                0,
-                InstancedEntityManager.GetLevelMatrices(0, instAmount) /// does level matrices for now. 
-            );
-        }
-    }
-
-    public void FillMasterSkinnedVertexBuffer()
-    {
-        int instAmount = InstancedEntityManager.LvlInstTracker;
-        if(instAmount > 0)
-        {
-            gl.NamedBufferSubData(
-                instanceVBO,
-                0,
-                InstancedEntityManager.GetLevelMatrices(0, instAmount) /// does level matrices for now. 
-            );
-        }
-    }
-
-    public void FillMasterPositionsBuffer()
-    {
-        if(MasterBuffers.PositionsBufferTracker > 0)
-        {
-            ReadOnlySpan<Vector3> masterPositionsSlice = new ReadOnlySpan<Vector3>(
-                MasterBuffers.MasterPositionsBuffer,
-                0,
-                MasterBuffers.PositionsBufferTracker
-            );
-
-            gl.NamedBufferSubData(
-                positionsVBO,
-                0,
-                masterPositionsSlice
-            );
-        }
-
-        
-    }
-
-    public void FillMasterVertexBuffer()
-    {
-        if(MasterBuffers.VertexBufferTracker > 0)
-        {
-            ReadOnlySpan<VertexAttributes> masterVertexBufferSlice = new ReadOnlySpan<VertexAttributes>(
-                MasterBuffers.MasterVertexBuffer, 
-                0, 
-                MasterBuffers.VertexBufferTracker
-            );
-
-            gl.NamedBufferSubData(
-                vbo,
-                0,
-                masterVertexBufferSlice
-            );
-        }
-    }
-
-    public void FillMasterIndexBuffer()
-    {
-        if(MasterBuffers.IndexBufferTracker > 0)
-        {
-            ReadOnlySpan<uint> masterIndexBufferSlice = new ReadOnlySpan<uint>(
-     
-                MasterBuffers.MasterIndexBuffer, 
-                0, 
-                MasterBuffers.IndexBufferTracker
-            );
-
-            gl.NamedBufferSubData(
-                ebo,
-                0,
-                masterIndexBufferSlice
-            );
-        }
-    }
-
-    public void FillMasterSkinnedIndexBuffer()
-    {
-        if(MasterBuffers.IndexBufferTracker > 0)
-        {
-            ReadOnlySpan<uint> bufferSlice = new ReadOnlySpan<uint>(
-     
-                MasterBuffers.MasterIndexBuffer, 
-                0, 
-                MasterBuffers.IndexBufferTracker
-            );
-
-            gl.NamedBufferSubData(
-                skinnedEBO,
-                0,
-                bufferSlice
-            );
-        }
-    }
 
     public uint GetByteSize<T>() where T : unmanaged
     {
@@ -284,10 +117,39 @@ public class RenderBuffer : IDisposable
     {
         gl.DeleteVertexArray(vao);
         gl.DeleteVertexArray(instanceVAO);
+        gl.DeleteVertexArray(animationVAO);
         gl.DeleteBuffer(vbo);
         gl.DeleteBuffer(instanceVBO);
         gl.DeleteBuffer(positionsVBO);
         gl.DeleteBuffer(ebo);
+        gl.DeleteBuffer(animationVBO);
+        gl.DeleteBuffer(skinnedEBO);
+        gl.DeleteBuffer(skinnedPositionsVBO);
+    }
+
+    public void InitialFillBuffers()
+    {
+        ReadOnlySpan<VertexAttributes> vertexSpan = MasterBuffers.MasterVertexBuffer.GetAllFromBuffer();
+        FillBuffer(vbo, 0, vertexSpan); /// Vertex Attributes Buffer
+
+        ReadOnlySpan<uint> indexSpan = MasterBuffers.MasterIndexBuffer.GetAllFromBuffer();
+        FillBuffer(ebo, 0, indexSpan); /// index Buffer
+
+        ReadOnlySpan<Vector3> posSpan = MasterBuffers.MasterPositionsBuffer.GetAllFromBuffer();
+        FillBuffer(positionsVBO, 0, posSpan); /// positions Buffer
+
+        int instAmount = InstancedEntityManager.LvlInstTracker;
+        ReadOnlySpan<Matrix4x4> instancedSpan = InstancedEntityManager.GetLevelMatrices(0, instAmount);
+        FillBuffer(instanceVBO, 0, instancedSpan); /// instanced Buffer
+
+        ReadOnlySpan<SkinnedVertex> skinnedVertexSpan = MasterBuffers.MasterSkinnedVertexBuffer.GetAllFromBuffer();
+        FillBuffer(animationVBO, 0, skinnedVertexSpan); /// skinned vertex buffer
+
+        ReadOnlySpan<uint> skinnedIndexSpan = MasterBuffers.MasterSkinnedIndexBuffer.GetAllFromBuffer();
+        FillBuffer(skinnedEBO, 0, skinnedIndexSpan); /// skinned index buffer
+
+        ReadOnlySpan<Vector3> skinnedPosSpan = MasterBuffers.MasterSkinnedPositionsBuffer.GetAllFromBuffer();
+        FillBuffer(skinnedPositionsVBO, 0, skinnedPosSpan); /// positions Buffer
     }
 
 

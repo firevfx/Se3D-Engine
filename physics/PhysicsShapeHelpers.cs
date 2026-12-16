@@ -85,10 +85,8 @@ public static class Se3DPhysicsShapes
 
     public static (StaticHandle, Vector3) CreateStaticConvexHull(Se3DPhysicsWorld world, Simulation sim, Span<Vector3> points, Vector3 pos, Quaternion rot, Vector3 scale)
     {
-        /// vertices are configured to the base size, so it doesnt use the basesize from bounds, I just multiply scale to it directly
-        for(int p = 0; p < points.Length; p++)
-            points[p] *= scale;
-        (var convex, Vector3 center) = world.CreateConvex(points);
+
+        (var convex, Vector3 center) = world.CreateConvex(points, scale); /// world.CreateConvex scales the points by the scale
         Vector3 finalPos = CalculateBEPUPosition(pos, rot, center);
         TypedIndex convexShapeIndex = sim.Shapes.Add(convex);
         StaticHandle handle = CreateStaticDescription(sim, convexShapeIndex, finalPos, rot);
@@ -97,10 +95,7 @@ public static class Se3DPhysicsShapes
 
     public static (BodyHandle, Vector3) CreateDynamicConvexHull(Se3DPhysicsWorld world, Simulation sim, Span<Vector3> points, Vector3 pos, Quaternion rot, Vector3 scale, float mass = 1.0f)
     {
-        /// vertices are configured to the base size, so it doesnt use the basesize from bounds, I just multiply scale to it directly
-        for(int p = 0; p < points.Length; p++)
-            points[p] *= scale;
-        (var convex, Vector3 center) = world.CreateConvex(points);
+        (var convex, Vector3 center) = world.CreateConvex(points, scale); /// world.CreateConvex scales the points by the scale 
         var convexInertia = convex.ComputeInertia(mass);
         Vector3 finalPos = CalculateBEPUPosition(pos, rot, center);
         TypedIndex convexShapeIndex = sim.Shapes.Add(convex);

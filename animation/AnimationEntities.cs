@@ -30,18 +30,20 @@ public struct Track
 
 public class Animation
 {
-    public Track[] Tracks;
+    public Track[]? Tracks;
     
 }
 
 public class Rig
 {
-    public int[] Parents;
-    public Matrix4x4[] InverseBind;
-    public Vector3[] LocalBoneTranslations;
-    public Quaternion[] LocalBoneRotations;
-    public Vector3[] LocalBoneScales;
+    public int[]? Parents;
+    public Matrix4x4[]? InverseBind;
+    public Vector3[]? LocalBoneTranslations;
+    public Quaternion[]? LocalBoneRotations;
+    public Vector3[]? LocalBoneScales;
 
-    public Animation[] Animations;
+    public Animation[]? Animations;
     public int JointCount => InverseBind.Length;
+
+    
 }

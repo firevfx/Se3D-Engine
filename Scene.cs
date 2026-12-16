@@ -160,7 +160,6 @@ public class Se3DScene
     {
         PhysicsWorld.Dispose();
         RenderBuffer.Dispose();
-
     }
 
 

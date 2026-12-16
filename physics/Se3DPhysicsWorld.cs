@@ -21,11 +21,11 @@ public class Se3DPhysicsWorld
     public Simulation sim;
     private ThreadDispatcher threadDispatcher;
 
-    const int perThreadLimit = 128;
+    const int PerThreadLimit = 128;
 
     public QuickList<CollisionData>[]? CollisionLists;
-    private BufferPool[] collisionPools;
-    private BufferPool simBuffer;
+    private BufferPool[] WorkerPools;
+    private BufferPool SimBuffer;
 
 
     public Se3DPhysicsWorld(int threadCount, PhysicsSettings Settings)
@@ -33,20 +33,20 @@ public class Se3DPhysicsWorld
         settings = Settings;
         ThreadCount = Math.Clamp(threadCount, 1, Math.Max(1, Environment.ProcessorCount-1));  /// caps the threads to one less than the hardware thread countn to prevent issues and makes sure its minimum 1
 
-        simBuffer = new BufferPool();
-        collisionPools = new BufferPool[ThreadCount];
+        SimBuffer = new BufferPool();
+        WorkerPools = new BufferPool[ThreadCount];
 
         for(int i = 0; i < ThreadCount; i++)
         {
-            collisionPools[i] = new BufferPool();
+            WorkerPools[i] = new BufferPool();
         }
 
         SetupWorkerLists(); /// Sets up the worker lists
 
-        var narrowPhase = new PhysicsCore.NarrowPhaseCallbacks(settings, CollisionLists, collisionPools);
+        var narrowPhase = new PhysicsCore.NarrowPhaseCallbacks(settings, CollisionLists, WorkerPools);
 
         sim = Simulation.Create(
-            simBuffer, 
+            SimBuffer, 
             narrowPhase,
             new PhysicsCore.PoseIntegratorCallbacks(settings.Gravity),
             new SolveDescription(8, 1)
@@ -75,7 +75,7 @@ public class Se3DPhysicsWorld
         CollisionLists = new QuickList<CollisionData>[ThreadCount];
         for (int i = 0; i < ThreadCount; i++)
         {  
-            CollisionLists[i] = new QuickList<CollisionData>(perThreadLimit, collisionPools[i]);
+            CollisionLists[i] = new QuickList<CollisionData>(PerThreadLimit, WorkerPools[i]);
         }
     }
     
@@ -83,9 +83,9 @@ public class Se3DPhysicsWorld
     {
         sim.Dispose();
         threadDispatcher.Dispose();
-        for(int b = 0; b < collisionPools.Length; b++)
+        for(int b = 0; b < WorkerPools.Length; b++)
         {
-            collisionPools[b].Clear();
+            WorkerPools[b].Clear();
         }
     }
 
@@ -118,10 +118,25 @@ public class Se3DPhysicsWorld
             entMatrix = Conversions.ConvertToMatrix(finalPos, orientation, scale);
         }
     }
-    internal (ConvexHull, Vector3) CreateConvex(Span<Vector3> points)
+    internal (ConvexHull, Vector3) CreateConvex(ReadOnlySpan<Vector3> points, Vector3 scale)
     {
-        ConvexHullHelper.CreateShape(points, simBuffer, out Vector3 center, out ConvexHull hull);
-        return (hull, center);
+        /// rents a temporary slice from the SimBuffer to write the points over to safely, before returning it.
+        /// This prevents it from editing the original points
+        SimBuffer.Take(points.Length, out Buffer<Vector3> bufferSlice);
+        try
+        {
+            for(int p = 0; p < points.Length; p++)
+            {
+                bufferSlice[p] = points[p] * scale;
+            }
+            
+            ConvexHullHelper.CreateShape(bufferSlice, SimBuffer, out Vector3 center, out ConvexHull hull);  
+            return (hull, center);
+        }
+        finally
+        {
+            SimBuffer.Return(ref bufferSlice);
+        }
     }
 
     public void SetBodyVelocity(int index, Vector3 vel)

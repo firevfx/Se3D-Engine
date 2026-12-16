@@ -29,8 +29,8 @@ public class RigParsing
     
             var primitive = glbMesh.Primitives[p];
 
-            AssetParsingData data = AssetParsingHelpers.GetAssetAccessorData(primitive); // grabs the needed accessor data
-            RigParsingData rigData = AssetParsingHelpers.GetAssetRigData(primitive);
+            AssetParsingData data = AssetParsingHelpers.GetAssetAccessorData(primitive); // grabs the base accessor data
+            RigParsingData rigData = AssetParsingHelpers.GetAssetRigData(primitive); /// grabs the accessors for joints and weights
 
             allHaveUV1 = primitive.GetVertexAccessor("TEXCOORD_1") != null;
             
@@ -45,7 +45,7 @@ public class RigParsing
 
             for(int i = 0; i < data.positions.Count; i++)
             {
-                RenderBuffer.MasterBuffers.AddPositionToBuffer(data.positions[i]);
+                RenderBuffer.MasterBuffers.AddSkinnedPositionToBuffer(data.positions[i]);
                 VertexAttributes vertex = new VertexAttributes {
                     Normal = data.normals[i],
                     TexCoords0 = data.uv0.Count != 0 ? data.uv0[i] : Vector2.Zero,
@@ -62,7 +62,7 @@ public class RigParsing
 
             for(int i = 0; i < data.indices.Count; i++)
             {
-                RenderBuffer.MasterBuffers.AddIndexToBuffer(data.indices[i]);
+                RenderBuffer.MasterBuffers.AddSkinnedIndexToBuffer(data.indices[i]);
             }
 
             PrimitiveRecord primRecord = new PrimitiveRecord {
@@ -103,7 +103,6 @@ public class RigParsing
         //// THIS SETS THE STRUCT INDEX TO the associated counters from asset manager so it can carry across parsing and line up.
         /// For example, if it needs to parse level dynamic/static separately the counter index carries over
         int fixedStructIndex = AssetManager.LevelAssetCounter;
-        int fixedInstStructIndex = InstancedEntityManager.LevelInstEntityAmount;
         int fixedAssetIndex = AssetManager.LevelAssetCounter + AssetManager.TransientAssetCounter;
         
         var groupedMeshes = root.LogicalNodes 
@@ -126,9 +125,12 @@ public class RigParsing
             AssetParsingHelpers.OffloadAssetInfo(in meshRecord, assetName, fixedAssetIndex, props, true); /// it is a level asset so it is true
             /// stores its bounds: BaseCenter, and BaseSize by passing in the min and max
             AssetParsingHelpers.AddAssetBounds(fixedAssetIndex, min, max);
+
+            fixedAssetIndex++;
+            /// Not incrfementing fixedStructIndex because it is one rig per file, and animated entity assumes it is its whole so each file needs only one slot
         }
         //Matrix4x4 m = Conversions.ConvertToMatrix()
-        // for now this will spawn at the center, so 0,0,0;
+        // for now this will spawn at the center just for testing, so 0,0,0;
         AssetParsingHelpers.SetupAnimatedLevelAsset(Matrix4x4.Identity, fixedStructIndex, meshStart, meshCount);
     }
 

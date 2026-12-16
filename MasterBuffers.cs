@@ -26,25 +26,13 @@ public class MasterBuffers
         IndexBufferAlloc = indexBufferAlloc;
     }
 
-    public void AddVertexToBuffer(VertexAttributes vertex)
-    {
-        MasterVertexBuffer.AddToBuffer(vertex);
-    }
+    public void AddVertexToBuffer(VertexAttributes vertex) => MasterVertexBuffer.AddToBuffer(vertex);
+    public void AddSkinnedVertexToBuffer(SkinnedVertex vertex) => MasterSkinnedVertexBuffer.AddToBuffer(vertex);
+    public void AddIndexToBuffer(uint index) => MasterIndexBuffer.AddToBuffer(index);
+    public void AddSkinnedIndexToBuffer(uint index) => MasterSkinnedIndexBuffer.AddToBuffer(index);
+    public void AddPositionToBuffer(Vector3 pos) => MasterPositionsBuffer.AddToBuffer(pos);
+    public void AddSkinnedPositionToBuffer(Vector3 pos) => MasterSkinnedPositionsBuffer.AddToBuffer(pos);
 
-    public void AddSkinnedVertexToBuffer(SkinnedVertex vertex)
-    {
-        MasterSkinnedVertexBuffer.AddToBuffer(vertex);
-    }
-
-    public void AddIndexToBuffer(uint index)
-    {
-        MasterIndexBuffer.AddToBuffer(index);
-    }
-
-    public void AddPositionToBuffer(Vector3 pos)
-    {
-        MasterPositionsBuffer.AddToBuffer(pos);
-    }
 
     public Span<Vector3> GetVerticesFromMesh(MeshRecord mesh)
     {

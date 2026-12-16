@@ -95,7 +95,10 @@ public class Se3DScene
             Se3DAssetParser.ParseGLB(RenderBuffer, ModelsConfig.dynamicLevelAssets, isLevel: true);
             /// parses the TRANSIENT assets glbs
             Se3DAssetParser.ParseGLB(RenderBuffer, ModelsConfig.staticTransientAssets, isLevel: false);
-            Se3DAssetParser.ParseGLB(RenderBuffer, ModelsConfig.dynamicTransientAssets, isLevel: false);     
+            Se3DAssetParser.ParseGLB(RenderBuffer, ModelsConfig.dynamicTransientAssets, isLevel: false);  
+            
+            /// FOR TESTING ONLY, CHANGE LATER
+            RigParsing.ParseRigGLB(RenderBuffer, ModelsConfig.dynamicAnimatedAsset);
          }
          catch (InvalidOperationException e)
          {

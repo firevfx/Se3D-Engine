@@ -6,6 +6,9 @@ public static class ModelsConfig
     public const string dynamicLevelAssets = "D:/Se3D/mainGLTFs/level_dynamic.glb"; // dynamic level assets
     public const string staticTransientAssets = "D:/Se3D/mainGLTFs/transient_static.glb"; // static transient assets
     public const string dynamicTransientAssets = "D:/Se3D/mainGLTFs/transient_dynamic.glb"; // dynamic transient assets
+
+    ///  FOR TESTING, CHANGE THIS LATER
+    public const string dynamicAnimatedAsset = "D:/Se3D/mainGLTFs/level_animation.glb"; 
 }
 
 public static class ShadersConfig

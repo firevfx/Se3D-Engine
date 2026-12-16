@@ -28,7 +28,7 @@ public struct Track
 }
 
 
-public class Animation
+public class Se3DAnimation
 {
     public Track[]? Tracks;
     
@@ -42,8 +42,6 @@ public class Rig
     public Quaternion[]? LocalBoneRotations;
     public Vector3[]? LocalBoneScales;
 
-    public Animation[]? Animations;
+    public Se3DAnimation[]? Animations;
     public int JointCount => InverseBind.Length;
-
-    
 }

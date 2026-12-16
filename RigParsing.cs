@@ -1,10 +1,11 @@
 
+using System.Net;
 using System.Numerics;
-using BepuPhysics.Constraints;
 using SharpGLTF.Schema2;
 
 public class RigParsing
 {   
+    public static Dictionary<Node, int> jointsIndexOf = new Dictionary<Node, int>();
 
     ///  rigs will be level assets only so put it only part of that pool
     public static (MeshRecord, int[], Vector3, Vector3) ParseSkinnedMesh(RenderBuffer RenderBuffer, SharpGLTF.Schema2.Mesh glbMesh)
@@ -95,6 +96,9 @@ public class RigParsing
         
         ModelRoot root = ModelRoot.Load(glbPath);
 
+        /// FOR TESTING, CHANGE LATER
+        Rig rig = LoadRig(root);
+
         int currentAlloc = Se3DAlloc.LevelModelAlloc;
         
         /// checks allocations, exits and throws exceptions if it finds any
@@ -134,5 +138,55 @@ public class RigParsing
         AssetParsingHelpers.SetupAnimatedLevelAsset(Matrix4x4.Identity, fixedStructIndex, meshStart, meshCount);
     }
 
+    private static Rig LoadRig(ModelRoot model)
+    {
+        if (model.LogicalSkins.Count > 1)
+            throw new Exception("More than 1 skin in this file");
+        var skin = model.LogicalSkins[0];
+        if(skin.JointsCount == 0) return new Rig();
+        var joints = skin.Joints;
+        //Console.WriteLine($"JOINT COUNT: {skin.JointsCount}");
+        for(int i = 0; i < skin.JointsCount; i++)
+        {
+            jointsIndexOf[joints[i]] = i;
+        }
+
+        Rig rig = new Rig
+        {
+            Parents = new int[skin.JointsCount],
+            InverseBind = new Matrix4x4[skin.JointsCount],
+            LocalBoneTranslations = new Vector3[skin.JointsCount],
+            LocalBoneRotations = new Quaternion[skin.JointsCount],
+            LocalBoneScales = new Vector3[skin.JointsCount]
+        };
+
+        for(int i = 0; i < skin.JointsCount; i++)
+        {
+            var parent = joints[i].VisualParent; 
+            /// for now we will assume joints are parent first here.
+            rig.Parents[i] = parent != null && jointsIndexOf.TryGetValue(parent, out int p) ? p : -1;
+            //Console.WriteLine($"Parent: {rig.Parents[i]}");
+            rig.InverseBind[i] = skin.InverseBindMatrices[i];
+            //Console.WriteLine($"InverseBindMatrix: {rig.InverseBind[i]}");
+            var local = joints[i].LocalTransform;
+            rig.LocalBoneTranslations[i] = local.Translation;
+            rig.LocalBoneRotations[i] = local.Rotation;
+            rig.LocalBoneScales[i] = local.Scale;
+            //Console.WriteLine($"Translations: {rig.LocalBoneTranslations[i]}, Rotations: {rig.LocalBoneRotations[i]}, Scale: {rig.LocalBoneScales[i]}");
+        }
+        return rig;
+    }
+
+
+    public static void ParseAnimation(ModelRoot model)
+    {
+        var animation = model.LogicalAnimations[0];
+        foreach(var channel in animation.Channels)
+        {
+            var node = channel.TargetNode;
+            var path = channel.TargetNodePath;
+
+        }
+    }
 
 }
